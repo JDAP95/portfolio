@@ -1,0 +1,199 @@
+---
+import { getCollection, getEntry, render, type CollectionEntry } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import Header from "../../components/layout/Header.astro";
+import Footer from "../../components/layout/Footer.astro";
+
+// =======================
+// getStaticPaths para generar páginas dinámicas
+// =======================
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+
+  return posts.map((post) => ({
+    params: { id: post.id }, // IDs de tus posts
+  }));
+}
+
+// =======================
+// Props y render del post
+// =======================
+const id = Astro.params.id;
+const post: CollectionEntry<"blog"> | undefined = await getEntry("blog", id);
+if (!post) throw new Error(`Post with id "${id}" not found`);
+
+const { Content, headings } = await render(post);
+
+// =======================
+// Prev/Next navigation
+// =======================
+const allPosts = await getCollection("blog");
+const sortedPosts = allPosts.sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const currentIndex = sortedPosts.findIndex(p => p.id === post.id);
+const prevPost = sortedPosts[currentIndex + 1];
+const nextPost = sortedPosts[currentIndex - 1];
+---
+
+<Layout>
+  <Header />
+
+  <main class="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-4 gap-10">
+
+    <!-- CONTENIDO DEL POST -->
+    <article class="lg:col-span-3 prose prose-invert max-w-3xl mx-auto">
+      <h1>{post.data.title}</h1>
+      <p class="text-gray-400 text-sm">
+        {post.data.date.toLocaleDateString("es-ES", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        })}
+      </p>
+
+      <!-- TAGS -->
+      {post.data.tags && (
+        <div class="flex gap-2 flex-wrap my-4">
+          {post.data.tags.map(tag => (
+            <span class="text-xs bg-gray-800 px-2 py-1 rounded">#{tag}</span>
+          ))}
+        </div>
+      )}
+
+      <!-- CONTENIDO DEL POST -->
+      <div class="mt-6">
+        <Content />
+      </div>
+
+      <!-- NAVEGACIÓN ENTRE POSTS -->
+      <div class="mt-16 flex justify-between text-sm">
+        {prevPost && (
+          <a href={`/blog/${prevPost.id}`} class="text-gray-700 hover:text-gray-500">
+            ← {prevPost.data.title}
+          </a>
+        )}
+        {nextPost && (
+          <a href={`/blog/${nextPost.id}`} class="text-gray-700 hover:text-gray-500 ml-auto">
+            {nextPost.data.title} →
+          </a>
+        )}
+      </div>
+    </article>
+
+    <!-- TOC -->
+    <aside class="hidden lg:block sticky top-24 h-fit">
+      <h2 class="text-sm text-gray-700 mb-4">Contenido</h2>
+      <ul class="text-sm space-y-2">
+        {headings.map(h => (
+          <li
+            class:list={[
+              h.depth === 2 && "ml-0",
+              h.depth === 3 && "ml-4",
+              h.depth === 4 && "ml-8",
+            ]}
+          >
+            <a href={`#${h.slug}`} class="text-gray-700 hover:text-gray-500" id={`toc-${h.slug}`}>
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style is:global>
+/* --------------------------- */
+/* Contenido Markdown estilizado */
+/* --------------------------- */
+
+/* Títulos personalizados */
+.prose h1 {
+  font-size: 2.25rem; /* text-4xl */
+  font-weight: 700;
+  color: black;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+
+.prose h2 {
+  font-size: 1.875rem; /* text-3xl */
+  font-weight: 600;
+  color: #1f1f1f; /* gray-200 */
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid #374151; /* gray-700 */
+  padding-bottom: 0.25rem;
+}
+
+.prose h3 {
+  font-size: 1.5rem; /* text-2xl */
+  font-weight: 500;
+  color: #4b4b4b; /* gray-300 */
+  font-style: italic;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.prose h4 {
+  font-size: 1.25rem; /* text-xl */
+  font-weight: 600;
+  color: #7a7a7a; /* gray-400 */
+  text-decoration: underline;
+  margin-top: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.prose ul {
+  list-style: initial;
+  padding-left: 2.5rem;
+}
+
+/* Bloques de código */
+pre {
+  background-color: #1f2937;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  overflow-x: auto;
+}
+code {
+  color: #22c55e;
+}
+
+/* Citas estilo Medium */
+blockquote {
+  border-left: 4px solid #4b5563;
+  padding-left: 1rem;
+  font-style: italic;
+  color: #d1d5db;
+  margin: 1rem 0;
+}
+
+/* Imágenes centradas con sombra */
+img {
+  display: block;
+  margin: 1.5rem auto;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 15px rgba(0,0,0,0.1);
+}
+
+/* Alertas / notas */
+.info {
+  background-color: #1e40af;
+  color: #bfdbfe;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+  border-left: 4px solid #60a5fa;
+}
+
+/* TOC scroll activo (JS requerido) */
+aside li a.active {
+  color: white;
+  font-weight: 600;
+}
+</style>

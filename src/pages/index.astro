@@ -1,11 +1,42 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import Footer from "../components/layout/Footer.astro";
+import Header from "../components/layout/Header.astro";
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import ProjectCard from "../components/project/ProjectCard.astro";
+
+import Education from "../components/home/Education.astro";
+import Principles from "../components/home/Principles.astro";
+import SoftSkills from "../components/home/SoftSkills.astro";
+import TechStack from "../components/home/TechStack.astro";
+
+import { projects } from "../data/projects";
+import Layout from "../layouts/Layout.astro";
+import Hero from "../components/layout/Hero.astro";
+
+const featuredProjects = projects.filter(p => p.featured);
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="Portfolio | Juan Diego">
+	<Header />
+	<main>
+		<Hero />
+		<Education />
+		<TechStack />
+		<Principles />
+		<section id="projects" class="max-w-6xl mx-auto pb-24 flex flex-col justify-center items-center gap-16">
+			<h2 class="text-4xl font-bold text-center">
+				<a href="/projects">Proyectos Destacados</a>
+			</h2>
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+				{featuredProjects.map(project => (
+					<ProjectCard {project} variant="home"/>
+				))}
+			</div>
+			<div>
+				<a href="/projects" class="p-4 rounded-xl bg-black text-white hover:bg-gray-200 hover:text-black">Ver Todos</a>
+			</div>
+		</section>
+		<SoftSkills />
+	</main>
+	<Footer />
 </Layout>

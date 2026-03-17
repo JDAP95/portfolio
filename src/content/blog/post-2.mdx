@@ -1,0 +1,84 @@
+---
+title: "Cómo contenerizar una aplicación Full-Stack con Docker paso a paso"
+description: "Guía práctica para usar Docker en aplicaciones Full-Stack y crear entornos reproducibles para desarrollo y despliegue."
+date: 2026-03-14
+tags: ["docker", "devops", "fullstack"]
+---
+
+## Cómo contenerizar una aplicación Full-Stack con Docker
+
+Cuando trabajamos en proyectos modernos es muy común encontrarnos con el problema de **entornos inconsistentes**: funciona en mi máquina pero no en producción. Aquí es donde entra en juego **Docker**, una herramienta que permite ejecutar aplicaciones dentro de contenedores aislados con todas sus dependencias. En este artículo veremos **cómo contenerizar una aplicación Full-Stack paso a paso**.
+
+---
+
+### ¿Por qué usar Docker?
+
+Utilizar contenedores aporta varias ventajas importantes:
+
+- Entornos reproducibles
+- Despliegues más simples
+- Aislamiento de dependencias
+- Portabilidad entre sistemas
+
+Esto es especialmente útil cuando trabajamos con **aplicaciones Full-Stack**, donde tenemos múltiples servicios como:
+
+- Backend
+- Frontend
+- Base de datos
+- Servicios externos
+
+---
+
+### Estructura de ejemplo del proyecto
+
+```
+project/
+│
+├─ backend/
+│   ├─ app.py
+│   └─ requirements.txt
+│
+├─ frontend/
+│   ├─ package.json
+│   └─ src/
+│
+└─ docker-compose.yml
+```
+
+---
+
+### Crear el Dockerfile
+
+```dockerfile
+FROM python:3.11
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install -r requirements.txt
+
+COPY . .
+
+EXPOSE 8000
+
+CMD ["python", "app.py"]
+```
+
+---
+
+### Construir la imagen
+
+```bash
+docker build -t my-backend .
+```
+
+---
+
+### Ejecutar el contenedor
+
+```bash
+docker run -p 8000:8000 my-backend
+```
+
+La aplicación estará disponible en `http://localhost:8000`
