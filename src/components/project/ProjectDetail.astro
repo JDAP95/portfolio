@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import type { Project } from "../../data/projects";
 import Layout from "../../layouts/Layout.astro"
 import Footer from "../layout/Footer.astro";
@@ -21,7 +22,7 @@ const { project } = Astro.props as Props;
           {project.title}
         </h1>
 
-        <p class="text-gray-400 text-lg max-w-2xl">
+        <p class="text-gray-600 text-lg max-w-2xl">
           {project.description}
         </p>
       </header>
@@ -29,10 +30,10 @@ const { project } = Astro.props as Props;
 
       <!-- Project Image -->
       <div class="mb-12 rounded-xl overflow-hidden border border-gray-800">
-        <img
+        <Image
           src={project.image}
           alt={project.title}
-          class="w-full object-cover"
+          class="w-full object-cover rounded-lg"
         />
       </div>
 
@@ -43,7 +44,7 @@ const { project } = Astro.props as Props;
           About this project
         </h2>
 
-        <p class="text-gray-300 leading-relaxed">
+        <p class="text-gray-400 leading-relaxed">
           {project.longDescription}
         </p>
       </section>
@@ -57,7 +58,7 @@ const { project } = Astro.props as Props;
 
         <div class="flex flex-wrap gap-3">
           {project.stack.map((s: string) => (
-            <span class="px-3 py-1 text-sm bg-gray-800 border border-gray-700 rounded-md">
+            <span class="px-3 py-1 text-sm text-gray-200 bg-gray-800 border border-gray-700 rounded-md">
               {s}
             </span>
           ))}
@@ -72,7 +73,7 @@ const { project } = Astro.props as Props;
           <a
             href={project.github}
             target="_blank"
-            class="px-5 py-2 rounded-lg border border-gray-700 hover:bg-gray-800 transition"
+            class="px-5 py-2 rounded-lg border border-gray-700 hover:bg-gray-800 hover:text-white transition"
           >
             View Code
           </a>
@@ -82,7 +83,7 @@ const { project } = Astro.props as Props;
           <a
             href={project.demo}
             target="_blank"
-            class="px-5 py-2 rounded-lg bg-white text-black hover:opacity-90 transition"
+            class="px-5 py-2 rounded-lg bg-white text-black hover:opacity-70 transition"
           >
             Live Demo
           </a>

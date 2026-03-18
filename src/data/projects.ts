@@ -1,9 +1,11 @@
+import imgP1 from "../assets/projects/catgallery-desktop.png";
+
 export interface Project {
     slug: string;
     title: string;
     description: string;
     longDescription: string;
-    image: string;
+    image: ImageMetadata;
     stack: string[];
     github?: string;
     demo?: string;
@@ -16,7 +18,7 @@ export const projects: Project[] = [
         title: "Api Cat Gallery",
         description: "Galería de gatos que consume datos de una API.",
         longDescription: "Galería de gatos que consume datos de una API.",
-        image: "/projects/proyecto1.png",
+        image: imgP1,
         stack: ["Vite", "Vanilla", "Javascript"],
         github: "https://github.com/JDAP95/Javascript-Project",
         demo: "https://jdap95.github.io/Javascript-Project/dist/",
@@ -27,7 +29,7 @@ export const projects: Project[] = [
         title: "Project Manager Platform",
         description: "Sistema de gestión de proyectos con roles, mensajería interna y dashboards.",
         longDescription: "Galería de gatos que consume datos de una API.",
-        image: "/projects/proyecto2.png",
+        image: imgP1,
         stack: ["Django", "Javascript", "Tailwind"],
         github: "#",
         demo: "#",
@@ -38,7 +40,7 @@ export const projects: Project[] = [
         title: "CRM",
         description: "Sistema de gestión de clientes orientados a equipos comerciales con roles.",
         longDescription: "Sistema de gestión de clientes orientados a equipos comerciales con roles.",
-        image: "/projects/proyecto3.png",
+        image: imgP1,
         stack: ["Django", "Tailwind"],
         github: "https://github.com/JDAP95/project-crm-basic",
         demo: "https://crm.juandidevs.es/",
