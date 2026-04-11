@@ -10,7 +10,7 @@ interface Props {
 const { project, variant = "projects" } = Astro.props;
 ---
 
-<a href={`/projects/${project.slug}`} class="block border p-4 rounded-lg">
+<a href={`/projects/${project.slug}`} class="block bg-[#efeef3] p-4 rounded-lg transition duration-300 hover:scale-105 hover:shadow-lg">
 
     {variant === "projects" && (
         <Image
@@ -31,7 +31,7 @@ const { project, variant = "projects" } = Astro.props;
     {variant === "projects" && (
         <div class="flex flex-wrap gap-2 mt-3">
         {project.stack.map((s: string) => (
-            <span class="text-xs px-2 py-1 text-gray-200 bg-gray-800 rounded">
+            <span class="text-xs px-2 py-1 text-gray-200 bg-[#4d8282] rounded">
                 {s}
             </span>
         ))}

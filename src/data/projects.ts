@@ -46,4 +46,15 @@ export const projects: Project[] = [
         demo: "https://crm.juandidevs.es/",
         featured: false,
     },
+    {
+        slug: "project-4",
+        title: "Api Cat Gallery",
+        description: "Galería de gatos que consume datos de una API.",
+        longDescription: "Galería de gatos que consume datos de una API.",
+        image: imgP1,
+        stack: ["Vite", "React", "Javascript"],
+        github: "https://github.com/JDAP95/Project-react-javascript",
+        demo: "https://jdap95.github.io/Project-react-javascript/",
+        featured: true,
+    },
 ]
