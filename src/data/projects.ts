@@ -1,4 +1,5 @@
 import imgP1 from "../assets/projects/catgallery-desktop.png";
+import imgP4 from "../assets/projects/catgalleryr.png";
 
 export interface Project {
     slug: string;
@@ -51,7 +52,7 @@ export const projects: Project[] = [
         title: "Api Cat Gallery",
         description: "Galería de gatos que consume datos de una API.",
         longDescription: "Galería de gatos que consume datos de una API.",
-        image: imgP1,
+        image: imgP4,
         stack: ["Vite", "React", "Javascript"],
         github: "https://github.com/JDAP95/Project-react-javascript",
         demo: "https://jdap95.github.io/Project-react-javascript/",

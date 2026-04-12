@@ -1,10 +1,179 @@
 ---
-title: "Mi primer post"
-description: "Prueba de Astro blog"
-date: 2026-03-13
-tags: ["test"]
+title: "Cómo desplegar una aplicación Django en un Droplet de DigitalOcean paso a paso"
+description: "Guía práctica para desplegar un proyecto Django en producción usando Nginx, Gunicorn y un servidor Linux."
+date: 2026-04-12
+tags: ["django", "devops", "backend", "deployment"]
 ---
 
-# Hola mundo
+## Cómo desplegar una aplicación Django en un Droplet de DigitalOcean
 
-Este es el contenido de mi post.
+Cuando desarrollamos aplicaciones con **Django**, llega un momento clave: llevarlas a producción. En local todo funciona, pero desplegar correctamente implica configurar servidor, dependencias y seguridad.
+
+En este artículo veremos **cómo desplegar una aplicación Django paso a paso en un servidor (Droplet)** utilizando una arquitectura clásica de producción.
+
+---
+
+### ¿Por qué usar un Droplet?
+
+Un Droplet es un servidor virtual en la nube que te permite:
+
+- Tener control total del entorno
+- Configurar backend real en producción
+- Desplegar aplicaciones escalables
+- Aprender fundamentos de DevOps
+
+---
+
+### Arquitectura del despliegue
+
+En producción, Django no se ejecuta directamente expuesto a internet. Se utiliza:
+
+- **Gunicorn** → servidor WSGI que ejecuta Django  
+- **Nginx** → servidor web que maneja peticiones HTTP  
+- **Base de datos** → SQLite (simple) o PostgreSQL (recomendado)  
+- **Linux (Ubuntu)** → sistema operativo del servidor  
+
+---
+
+### Crear el Droplet
+
+En tu proveedor cloud:
+
+- Sistema operativo: Ubuntu 22.04
+- Añadir SSH key (recomendado)
+- Seleccionar plan básico (1GB RAM es suficiente)
+
+---
+
+### Conectarse al servidor
+
+```bash
+ssh root@TU_IP
+```
+
+---
+
+### Actualizar el sistema
+
+Una vez dentro del servidor:
+
+```bash
+apt update && apt upgrade -y
+```
+
+---
+
+### Clonar tu repositorio
+
+```bash
+git clone https://github.com/TU_USUARIO/TU_REPO.git
+cd TU_REPO
+```
+
+---
+
+### Crear entorno virtual e instalar dependencias
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+---
+
+### Configurar django para producción
+
+```
+ALLOWED_HOSTS = ["TU_IP", "tu-dominio.com"]
+
+DEBUG = False
+
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+```
+
+### Migraciones y archivos estáticos
+
+```bash
+python manage.py migrate
+python manage.py collectstatic
+```
+
+---
+
+### Gunicorn
+
+#### Configurar como servicio
+
+```bash
+nano /etc/systemd/system/gunicorn.service
+```
+
+```
+[Unit]
+Description=Gunicorn daemon
+After=network.target
+
+[Service]
+User=root
+WorkingDirectory=/root/TU_REPO
+ExecStart=/root/TU_REPO/venv/bin/gunicorn --workers 3 --bind unix:/root/TU_REPO/gunicorn.sock project.wsgi:application
+
+[Install]
+WantedBy=multi-user.target
+```
+
+#### Activar servicio
+
+```bash
+systemctl start gunicorn
+systemctl enable gunicorn
+```
+
+---
+
+### Nginx
+
+#### Configurar Nginx
+
+```bash
+nano /etc/nginx/sites-available/django
+```
+
+```
+server {
+    listen 80;
+    server_name TU_IP;
+
+    location /static/ {
+        root /root/TU_REPO;
+    }
+
+    location / {
+        include proxy_params;
+        proxy_pass http://unix:/root/TU_REPO/gunicorn.sock;
+    }
+}
+```
+
+#### Activar configuración de Nginx
+
+```bash
+ln -s /etc/nginx/sites-available/django /etc/nginx/sites-enabled
+nginx -t
+systemctl restart nginx
+```
+
+---
+
+### Resultado
+
+Tu app Django disponible en:  http://TU_IP
+
+---
+
+### Añadir HTTPS con Cerbot (opcional pero recomendado)
+
+```bash
+apt install certbot python3-certbot-nginx -y
+certbot --nginx
