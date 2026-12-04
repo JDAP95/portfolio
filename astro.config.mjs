@@ -7,7 +7,7 @@ import mdx from '@astrojs/mdx';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://juandidevs.es',
+  site: 'https://portfolio.juandidevs.es',
   output: 'static',
   vite: {
     plugins: [tailwindcss()],
