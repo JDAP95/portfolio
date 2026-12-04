@@ -1,0 +1,288 @@
+
+---
+title: "Cómo mejorar la cobertura de tests en Django con Coverage.py"
+description: "Guía práctica para configurar Coverage.py mediante .coveragerc, analizar la cobertura de código y mejorar la calidad del software a partir de un proyecto real con Django."
+date: 2026-12-04
+tags: ["django", "python", "testing", "coverage", "clean-code"]
+---
+
+## Cómo mejorar la cobertura de tests en Django con Coverage.py
+
+Cuando desarrollamos aplicaciones profesionales, no basta con que el código funcione. También debemos garantizar su **calidad, seguridad, estabilidad y mantenibilidad**.
+
+Los tests automatizados nos permiten verificar el comportamiento de nuestra aplicación, pero ¿cómo podemos saber qué porcentaje de nuestro código está siendo realmente ejecutado durante las pruebas?
+
+Aquí es donde entra en juego **Coverage.py**, una herramienta que permite medir la cobertura de código en proyectos Python.
+
+En este artículo veremos cómo configurar y utilizar Coverage.py tomando como referencia un proyecto real: **JDPROTEAM**, una plataforma de gestión de proyectos desarrollada con Django.
+
+---
+
+### ¿Qué es la cobertura de código?
+
+La cobertura de código es una métrica que indica qué parte del código fuente se ejecuta durante las pruebas automatizadas.
+
+Medir la cobertura aporta varias ventajas importantes:
+
+- Identificar código que no está siendo probado
+- Detectar escenarios de ejecución pendientes
+- Reducir el riesgo de regresiones
+- Mejorar la mantenibilidad del software
+- Aumentar la confianza durante el desarrollo y despliegue
+
+Una cobertura elevada no garantiza la ausencia de errores, pero constituye un indicador importante dentro de una estrategia de calidad de software.
+
+---
+
+### Instalar Coverage.py
+
+Podemos instalar Coverage.py utilizando pip:
+
+```bash
+pip install coverage
+```
+
+También podemos incluir la dependencia en nuestro archivo `requirements.txt` para garantizar que todos los entornos utilicen la misma versión.
+
+```text
+coverage==7.18.0
+```
+
+---
+
+### Estructura del proyecto
+
+En JDPROTEAM trabajamos con una arquitectura modular basada en aplicaciones Django.
+
+```text
+jdproteam/
+│
+├─ assignments/
+├─ base/
+├─ core/
+├─ messaging/
+├─ projects/
+├─ roles/
+├─ tasks/
+├─ users/
+│
+├─ .coveragerc
+├─ manage.py
+└─ requirements.txt
+```
+
+Esta organización permite separar responsabilidades y desarrollar pruebas específicas para cada aplicación.
+
+---
+
+### Configurar el archivo .coveragerc
+
+El archivo `.coveragerc` permite centralizar la configuración de Coverage.py y evitar tener que especificar manualmente los parámetros en cada ejecución.
+
+Una configuración de ejemplo adaptada a la estructura de JDPROTEAM sería:
+
+```ini
+[run]
+branch = True
+source =
+    assignments
+    core
+    messaging
+    projects
+    roles
+    tasks
+    users
+
+omit =
+    */migrations/*
+    */tests/*
+    */tests.py
+    */test_*.py
+    */__pycache__/*
+
+[report]
+show_missing = True
+skip_covered = False
+precision = 2
+
+[html]
+directory = htmlcov
+```
+
+Los principales parámetros de esta configuración son:
+
+- `branch`: habilita la medición de cobertura de ramas.
+- `source`: define las aplicaciones que queremos analizar.
+- `omit`: excluye archivos que no forman parte del código que queremos medir.
+- `show_missing`: muestra las líneas que no han sido ejecutadas.
+- `skip_covered`: permite mostrar también los archivos completamente cubiertos.
+- `precision`: establece el número de decimales del resultado.
+- `directory`: define el directorio donde se generará el informe HTML.
+
+De esta manera conseguimos una configuración centralizada, reutilizable y reproducible.
+
+---
+
+### Cobertura de sentencias y cobertura de ramas
+
+No todas las métricas de cobertura analizan el código de la misma manera.
+
+La **cobertura de sentencias** comprueba qué instrucciones han sido ejecutadas durante las pruebas.
+
+La **cobertura de ramas** analiza también los diferentes caminos que puede seguir nuestro código.
+
+Por ejemplo:
+
+```python
+def can_edit_project(user, project):
+    if user.is_superuser:
+        return True
+
+    return project.created_by == user
+```
+
+Para comprobar correctamente este comportamiento deberíamos probar diferentes escenarios:
+
+- Un superusuario.
+- Un usuario que ha creado el proyecto.
+- Un usuario que no tiene permisos sobre el proyecto.
+
+Esto resulta especialmente importante cuando trabajamos con reglas de negocio, sistemas de autorización y controles de seguridad.
+
+---
+
+### Ejecutar los tests con Coverage.py
+
+Desde el directorio raíz del proyecto ejecutamos:
+
+```bash
+coverage run manage.py test
+```
+
+Coverage.py registrará qué partes del código se ejecutan durante las pruebas automatizadas de Django.
+
+---
+
+### Generar el informe de cobertura
+
+Una vez finalizadas las pruebas, podemos consultar los resultados directamente desde la terminal:
+
+```bash
+coverage report
+```
+
+Este informe nos proporciona información sobre:
+
+- Número de sentencias.
+- Sentencias no ejecutadas.
+- Número de ramas.
+- Ramas parcialmente cubiertas.
+- Porcentaje de cobertura.
+- Líneas pendientes de probar.
+
+---
+
+### Generar un informe HTML
+
+Coverage.py también permite generar un informe visual e interactivo:
+
+```bash
+coverage html
+```
+
+El informe estará disponible en:
+
+```text
+htmlcov/index.html
+```
+
+Desde el navegador podemos consultar cada archivo del proyecto e identificar visualmente las líneas ejecutadas, las líneas pendientes y las ramas parcialmente cubiertas.
+
+Esto facilita considerablemente el análisis del código y la identificación de nuevos escenarios de prueba.
+
+---
+
+### Mejorar progresivamente la cobertura
+
+En JDPROTEAM comenzamos realizando una medición inicial para conocer el estado real de la cobertura.
+
+El resultado inicial fue del **68,00 %**.
+
+A partir de esta medición, seguimos un proceso iterativo:
+
+1. Ejecutar los tests automatizados.
+2. Generar el informe de cobertura.
+3. Identificar las líneas y ramas pendientes.
+4. Analizar los escenarios no contemplados.
+5. Implementar nuevas pruebas automatizadas.
+6. Ejecutar nuevamente todos los tests.
+7. Validar los resultados obtenidos.
+
+Durante este proceso se desarrollaron pruebas relacionadas con:
+
+- Modelos y restricciones de integridad.
+- Formularios y validación de datos.
+- Vistas y reglas de negocio.
+- Autenticación y autorización.
+- Permisos de acceso.
+- Gestión de proyectos y tareas.
+- Asignación de usuarios y roles.
+- Privacidad de chats y mensajes.
+- Configuración y seguridad de la aplicación.
+
+El objetivo no era simplemente aumentar un porcentaje, sino comprobar el comportamiento de la aplicación ante escenarios reales, incluyendo operaciones válidas, errores y accesos no autorizados.
+
+---
+
+### Resultados reales en JDPROTEAM
+
+Tras completar el proceso de análisis, implementación y validación de las pruebas automatizadas, obtuvimos los siguientes resultados:
+
+| Métrica | Resultado |
+| --- | ---: |
+| Cobertura inicial | 68,00 % |
+| Cobertura final | 99,82 % |
+| Incremento de cobertura | 31,82 puntos porcentuales |
+| Tests automatizados superados | 690/690 |
+| Aplicaciones analizadas | 7 |
+| Comprobaciones de auditoría | 68/68 |
+| Errores de comprobación de Django | 0 |
+
+Estos resultados reflejan el trabajo realizado sobre la calidad, seguridad e integridad de la aplicación durante su fase de desarrollo.
+
+---
+
+### Buenas prácticas al trabajar con Coverage.py
+
+Para obtener resultados útiles es recomendable:
+
+- Medir tanto la cobertura de sentencias como la de ramas.
+- Centralizar la configuración mediante `.coveragerc`.
+- Probar escenarios positivos y negativos.
+- Comprobar los límites de las reglas de negocio.
+- Verificar los permisos y accesos no autorizados.
+- Evitar pruebas diseñadas únicamente para aumentar el porcentaje.
+- Ejecutar todas las pruebas después de cada modificación.
+- Mantener la configuración de cobertura bajo control de versiones.
+
+También es recomendable excluir los archivos generados automáticamente del repositorio mediante `.gitignore`.
+
+```gitignore
+.coverage
+.coverage.*
+htmlcov/
+```
+
+El archivo `.coveragerc`, por el contrario, debe mantenerse en el repositorio para compartir la configuración entre todos los entornos de desarrollo.
+
+---
+
+### Conclusión
+
+Coverage.py es una herramienta especialmente útil para mejorar la calidad del software en proyectos desarrollados con Python y Django.
+
+Su integración en JDPROTEAM permitió pasar de una cobertura inicial del **68,00 % a un 99,82 %**, finalizando la fase de desarrollo con **690 tests automatizados superados correctamente**.
+
+Sin embargo, alcanzar una cobertura elevada no debe ser el único objetivo. Lo realmente importante es desarrollar pruebas que verifiquen el comportamiento, la seguridad y la integridad de nuestra aplicación.
+
+Combinar **testing automatizado, cobertura de código, buenas prácticas de desarrollo y control de versiones** nos permite construir aplicaciones más robustas, mantenibles y preparadas para su despliegue en producción.

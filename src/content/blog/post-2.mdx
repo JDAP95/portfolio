@@ -1,84 +1,1575 @@
+
 ---
 title: "Cómo contenerizar una aplicación Full-Stack con Docker paso a paso"
-description: "Guía práctica para usar Docker en aplicaciones Full-Stack y crear entornos reproducibles para desarrollo y despliegue."
+description: "Guía práctica para contenerizar aplicaciones Full-Stack con Docker, Django, React, PostgreSQL, Docker Compose y Nginx, creando entornos reproducibles para desarrollo y producción."
 date: 2026-03-14
-tags: ["docker", "devops", "fullstack"]
+tags: ["docker", "devops", "fullstack", "django", "react", "postgresql", "nginx"]
 ---
 
-## Cómo contenerizar una aplicación Full-Stack con Docker
+## Cómo contenerizar una aplicación Full-Stack con Docker paso a paso
 
-Cuando trabajamos en proyectos modernos es muy común encontrarnos con el problema de **entornos inconsistentes**: funciona en mi máquina pero no en producción. Aquí es donde entra en juego **Docker**, una herramienta que permite ejecutar aplicaciones dentro de contenedores aislados con todas sus dependencias. En este artículo veremos **cómo contenerizar una aplicación Full-Stack paso a paso**.
+Cuando trabajamos en proyectos modernos es muy común encontrarnos con el problema de los **entornos inconsistentes**: funciona en mi máquina, pero no en producción.
 
----
+Las diferencias entre sistemas operativos, versiones de lenguajes, dependencias y configuraciones pueden provocar errores difíciles de reproducir.
 
-### ¿Por qué usar Docker?
+Aquí es donde entra en juego **Docker**, una tecnología que permite empaquetar aplicaciones junto con sus dependencias y ejecutarlas dentro de contenedores aislados.
 
-Utilizar contenedores aporta varias ventajas importantes:
-
-- Entornos reproducibles
-- Despliegues más simples
-- Aislamiento de dependencias
-- Portabilidad entre sistemas
-
-Esto es especialmente útil cuando trabajamos con **aplicaciones Full-Stack**, donde tenemos múltiples servicios como:
-
-- Backend
-- Frontend
-- Base de datos
-- Servicios externos
+En este artículo veremos cómo contenerizar una aplicación Full-Stack utilizando Django, React, TypeScript y PostgreSQL, gestionar sus servicios mediante Docker Compose y preparar una arquitectura orientada al despliegue en producción con Nginx.
 
 ---
 
-### Estructura de ejemplo del proyecto
+### ¿Qué es Docker?
 
+Docker es una plataforma que permite desarrollar, distribuir y ejecutar aplicaciones mediante contenedores.
+
+Un contenedor incluye los elementos necesarios para ejecutar una aplicación:
+
+- Código fuente.
+- Dependencias.
+- Bibliotecas.
+- Entorno de ejecución.
+- Configuración necesaria.
+
+Esto permite reducir las diferencias entre los entornos de desarrollo, pruebas y producción.
+
+En lugar de instalar manualmente todas las dependencias en cada equipo, podemos definir el entorno de ejecución mediante archivos de configuración versionados junto al código fuente.
+
+---
+
+### Diferencias entre imágenes y contenedores
+
+Para trabajar correctamente con Docker es importante distinguir dos conceptos fundamentales: las imágenes y los contenedores.
+
+Una **imagen Docker** es una plantilla que contiene el sistema de archivos, las dependencias y las instrucciones necesarias para ejecutar una aplicación.
+
+Un **contenedor Docker** es una instancia de esa imagen que puede ejecutarse, detenerse o eliminarse.
+
+| Imagen | Contenedor |
+| --- | --- |
+| Plantilla de ejecución | Instancia de una imagen |
+| Capas de solo lectura | Capa de escritura propia |
+| Se construye | Se crea y ejecuta |
+| Puede reutilizarse | Tiene su propio ciclo de vida |
+| Puede almacenarse en un registro | Ejecuta los procesos de la aplicación |
+
+A partir de una misma imagen podemos crear múltiples contenedores independientes.
+
+---
+
+### Contenedores frente a máquinas virtuales
+
+Aunque ambas tecnologías permiten aislar aplicaciones, su funcionamiento es diferente.
+
+Una máquina virtual incorpora su propio sistema operativo invitado, mientras que los contenedores comparten el kernel del sistema operativo sobre el que se ejecutan.
+
+```text
+Máquinas virtuales
+
+Hardware
+    │
+Hipervisor
+    │
+    ├── Sistema operativo + Aplicación A
+    ├── Sistema operativo + Aplicación B
+    └── Sistema operativo + Aplicación C
 ```
+
+```text
+Contenedores
+
+Hardware
+    │
+Sistema operativo
+    │
+Motor de contenedores
+    │
+    ├── Contenedor A
+    ├── Contenedor B
+    └── Contenedor C
+```
+
+Los contenedores suelen necesitar menos recursos y arrancar más rápidamente que las máquinas virtuales.
+
+Sin embargo, no proporcionan necesariamente el mismo nivel de aislamiento y ambas tecnologías pueden coexistir dentro de una misma infraestructura.
+
+---
+
+### ¿Por qué utilizar Docker en aplicaciones Full-Stack?
+
+Una aplicación Full-Stack puede estar compuesta por diferentes servicios:
+
+- Backend.
+- Frontend.
+- Base de datos.
+- Proxy inverso.
+- Sistemas de almacenamiento.
+- Servicios de caché.
+- Procesos en segundo plano.
+
+Cada servicio puede necesitar diferentes dependencias y configuraciones.
+
+Docker permite separar estas responsabilidades y ejecutar cada servicio dentro de su propio contenedor.
+
+Entre sus principales ventajas encontramos:
+
+- Entornos reproducibles.
+- Aislamiento de dependencias.
+- Portabilidad entre sistemas compatibles.
+- Simplificación de los despliegues.
+- Facilidad para incorporar nuevos desarrolladores.
+- Integración con procesos CI/CD.
+- Gestión independiente de los servicios.
+- Configuración de infraestructura bajo control de versiones.
+
+---
+
+### Tecnologías utilizadas
+
+Para este ejemplo utilizaremos las siguientes tecnologías:
+
+| Tecnología | Responsabilidad |
+| --- | --- |
+| Docker | Contenerización de aplicaciones |
+| Docker Compose | Gestión de múltiples contenedores |
+| Python | Lenguaje del backend |
+| Django | Framework backend |
+| Django REST Framework | Desarrollo de APIs REST |
+| React | Desarrollo frontend |
+| TypeScript | Tipado estático del frontend |
+| Vite | Construcción del frontend |
+| PostgreSQL | Base de datos relacional |
+| Gunicorn | Servidor de aplicaciones WSGI |
+| Nginx | Servidor web y proxy inverso |
+
+El objetivo es construir una arquitectura en la que cada servicio tenga una responsabilidad claramente definida.
+
+---
+
+### Arquitectura de la aplicación
+
+La arquitectura propuesta estará formada por tres servicios principales:
+
+```text
+                 Usuario
+                    │
+                    ▼
+              Puerto 8080
+                    │
+                    ▼
+          ┌─────────────────┐
+          │      Nginx      │
+          │  React + Vite   │
+          └────────┬────────┘
+                   │
+                /api/
+                   │
+                   ▼
+          ┌─────────────────┐
+          │     Django      │
+          │    Gunicorn     │
+          └────────┬────────┘
+                   │
+                   ▼
+          ┌─────────────────┐
+          │   PostgreSQL    │
+          └────────┬────────┘
+                   │
+                   ▼
+              Volumen Docker
+```
+
+Nginx será el punto de entrada de la aplicación.
+
+El frontend se servirá mediante archivos estáticos, mientras que las peticiones dirigidas a la API serán enviadas al backend Django.
+
+Django se comunicará con PostgreSQL mediante una red interna de Docker.
+
+La base de datos no necesitará exponer su puerto directamente al exterior.
+
+---
+
+### Estructura del proyecto
+
+Una posible organización del proyecto sería:
+
+```text
 project/
 │
 ├─ backend/
-│   ├─ app.py
-│   └─ requirements.txt
+│   ├─ config/
+│   │   ├─ settings.py
+│   │   ├─ urls.py
+│   │   └─ wsgi.py
+│   │
+│   ├─ manage.py
+│   ├─ requirements.txt
+│   ├─ Dockerfile
+│   └─ .dockerignore
 │
 ├─ frontend/
+│   ├─ src/
+│   ├─ public/
 │   ├─ package.json
-│   └─ src/
+│   ├─ package-lock.json
+│   ├─ vite.config.ts
+│   ├─ Dockerfile
+│   ├─ nginx.conf
+│   └─ .dockerignore
 │
-└─ docker-compose.yml
+├─ .env
+├─ .env.example
+├─ .gitignore
+└─ compose.yaml
 ```
+
+Esta estructura permite mantener separados el backend y el frontend, junto con sus respectivas configuraciones de construcción.
+
+El archivo `compose.yaml` centraliza la definición de los servicios y sus relaciones.
 
 ---
 
-### Crear el Dockerfile
+### Crear el Dockerfile del backend
+
+Un Dockerfile es un archivo de texto que contiene las instrucciones necesarias para construir una imagen Docker.
+
+Dentro del directorio `backend/` creamos el archivo `Dockerfile`:
 
 ```dockerfile
-FROM python:3.11
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
 COPY requirements.txt .
 
-RUN pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+RUN groupadd --system appgroup \
+    && useradd --system --gid appgroup appuser
+
+COPY --chown=appuser:appgroup . .
+
+USER appuser
 
 EXPOSE 8000
 
-CMD ["python", "app.py"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
 ```
+
+Cada instrucción cumple una función específica:
+
+- `FROM`: establece la imagen base.
+- `ENV`: define variables de entorno.
+- `WORKDIR`: establece el directorio de trabajo.
+- `COPY`: copia archivos al interior de la imagen.
+- `RUN`: ejecuta instrucciones durante la construcción.
+- `USER`: establece el usuario que ejecutará la aplicación.
+- `EXPOSE`: documenta el puerto utilizado por el servicio.
+- `CMD`: establece el comando de ejecución predeterminado.
+
+Utilizamos una imagen `slim` para reducir el tamaño del entorno de ejecución.
+
+También creamos un usuario sin privilegios de administrador para evitar ejecutar Django como usuario root dentro del contenedor.
+
+La ruta `config.wsgi:application` debe adaptarse al nombre real del módulo de configuración del proyecto Django.
 
 ---
 
-### Construir la imagen
+### Configurar las dependencias del backend
 
-```bash
-docker build -t my-backend .
+El archivo `requirements.txt` contiene las dependencias necesarias para ejecutar el backend.
+
+Por ejemplo:
+
+```text
+Django
+djangorestframework
+gunicorn
+psycopg[binary]
 ```
+
+Cada dependencia tiene una responsabilidad:
+
+- Django proporciona el framework backend.
+- Django REST Framework permite construir APIs REST.
+- Gunicorn ejecuta la aplicación WSGI.
+- Psycopg permite conectar Python con PostgreSQL.
+
+En un proyecto real es recomendable fijar las versiones exactas de las dependencias previamente instaladas y validadas.
+
+Esto permite reproducir el mismo entorno en diferentes equipos y despliegues.
 
 ---
 
-### Ejecutar el contenedor
+### Crear el Dockerfile del frontend
 
-```bash
-docker run -p 8000:8000 my-backend
+Para contenerizar una aplicación React desarrollada con TypeScript y Vite podemos utilizar una técnica denominada **Multi-Stage Build**.
+
+Esta técnica permite utilizar diferentes etapas durante la construcción de una imagen.
+
+Dentro del directorio `frontend/` creamos el archivo `Dockerfile`:
+
+```dockerfile
+FROM node:24-alpine AS builder
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+
+RUN npm ci
+
+COPY . .
+
+RUN npm run build
+
+
+FROM nginx:stable-alpine
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
 ```
 
-La aplicación estará disponible en `http://localhost:8000`
+La primera etapa utiliza Node.js para:
+
+- Instalar las dependencias.
+- Procesar el código TypeScript.
+- Construir la aplicación React.
+- Generar los archivos estáticos mediante Vite.
+
+La segunda etapa utiliza Nginx para servir únicamente los archivos generados.
+
+De esta manera, la imagen final no necesita incluir Node.js, las dependencias de desarrollo ni el código fuente original del frontend.
+
+---
+
+### ¿Qué ventajas aporta Multi-Stage Build?
+
+Utilizar construcciones en múltiples etapas permite separar el entorno de construcción del entorno de ejecución.
+
+```text
+Código fuente React + TypeScript
+               │
+               ▼
+         Imagen Node.js
+               │
+          npm ci
+          npm run build
+               │
+               ▼
+             dist/
+               │
+               ▼
+          Imagen Nginx
+               │
+               ▼
+       Aplicación frontend
+```
+
+Entre sus principales ventajas encontramos:
+
+- Imágenes finales más pequeñas.
+- Menor número de dependencias en producción.
+- Reducción de la superficie de ataque.
+- Separación entre construcción y ejecución.
+- Mayor claridad en el proceso de despliegue.
+
+Esta estrategia resulta especialmente útil en aplicaciones frontend desarrolladas con React, Angular, Vue o Astro en modo estático.
+
+---
+
+### Configurar Nginx como proxy inverso
+
+Nginx será responsable de servir el frontend y redirigir las peticiones de la API hacia Django.
+
+Dentro del directorio `frontend/` creamos el archivo `nginx.conf`:
+
+```nginx
+server {
+    listen 80;
+
+    server_name _;
+
+    root /usr/share/nginx/html;
+
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://backend:8000;
+
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+
+        proxy_set_header X-Forwarded-For
+            $proxy_add_x_forwarded_for;
+
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+La directiva `try_files` permite que las rutas gestionadas por React Router funcionen correctamente al acceder directamente a ellas desde el navegador.
+
+Por otra parte, el bloque `location /api/` redirige las peticiones hacia el servicio Django.
+
+Por ejemplo:
+
+```text
+http://localhost:8080/
+```
+
+Mostrará la aplicación React.
+
+Mientras que:
+
+```text
+http://localhost:8080/api/projects/
+```
+
+Será enviado internamente a:
+
+```text
+http://backend:8000/api/projects/
+```
+
+Esta configuración presupone que Django dispone de las correspondientes rutas bajo el prefijo `/api/`.
+
+Al utilizar un mismo origen para el frontend y la API podemos simplificar la configuración de CORS.
+
+---
+
+### Comunicación del frontend con el backend
+
+Desde React podemos realizar peticiones utilizando rutas relativas.
+
+Por ejemplo:
+
+```typescript
+export async function getProjects() {
+  const response = await fetch("/api/projects/");
+
+  if (!response.ok) {
+    throw new Error("Error al obtener los proyectos");
+  }
+
+  return response.json();
+}
+```
+
+No necesitamos introducir directamente la dirección interna del contenedor Django en el código del frontend.
+
+El navegador realiza la petición al mismo servidor que entrega la aplicación React.
+
+Nginx se encarga de redirigirla hacia el backend correspondiente.
+
+---
+
+### Configurar las variables de entorno
+
+Las credenciales y configuraciones sensibles no deben escribirse directamente dentro del código fuente ni de los Dockerfiles.
+
+Podemos utilizar un archivo `.env` situado en la raíz del proyecto.
+
+```dotenv
+DJANGO_SECRET_KEY=replace-with-a-secure-secret
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+
+POSTGRES_DB=project_db
+POSTGRES_USER=project_user
+POSTGRES_PASSWORD=replace-with-a-secure-password
+
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
+```
+
+Los valores mostrados son exclusivamente ejemplos y deben sustituirse antes de utilizar la aplicación.
+
+Podemos generar una clave secreta utilizando Python:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+El archivo `.env` no debe incorporarse al repositorio Git.
+
+En su lugar, podemos mantener un archivo `.env.example` que documente las variables necesarias sin incluir credenciales reales.
+
+```dotenv
+DJANGO_SECRET_KEY=
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+
+POSTGRES_DB=project_db
+POSTGRES_USER=project_user
+POSTGRES_PASSWORD=
+
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
+```
+
+De esta manera, cualquier desarrollador puede conocer la configuración necesaria sin acceder a información sensible.
+
+---
+
+### Configurar Django mediante variables de entorno
+
+Django puede obtener su configuración desde las variables de entorno proporcionadas al contenedor.
+
+Dentro del archivo `settings.py` podemos establecer:
+
+```python
+import os
+
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+
+DEBUG = (
+    os.getenv("DJANGO_DEBUG", "False").lower() == "true"
+)
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv(
+        "DJANGO_ALLOWED_HOSTS", ""
+    ).split(",")
+    if host.strip()
+]
+```
+
+Para configurar PostgreSQL:
+
+```python
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ["POSTGRES_DB"],
+        "USER": os.environ["POSTGRES_USER"],
+        "PASSWORD": os.environ["POSTGRES_PASSWORD"],
+        "HOST": os.getenv("POSTGRES_HOST", "db"),
+        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+    }
+}
+```
+
+El valor `db` corresponde al nombre del servicio PostgreSQL que definiremos posteriormente en Docker Compose.
+
+No utilizamos `localhost` porque, dentro del contenedor Django, esa dirección hace referencia al propio contenedor y no al servicio de base de datos.
+
+---
+
+### Crear el archivo .dockerignore
+
+Al construir una imagen Docker, es importante evitar copiar archivos innecesarios o sensibles.
+
+El archivo `.dockerignore` permite excluir determinados elementos del contexto de construcción.
+
+Para el backend:
+
+```gitignore
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+.venv/
+venv/
+
+__pycache__/
+*.pyc
+*.pyo
+
+.coverage
+.coverage.*
+htmlcov/
+
+.pytest_cache/
+
+db.sqlite3
+*.sqlite3
+```
+
+Para el frontend:
+
+```gitignore
+.git
+.gitignore
+
+node_modules/
+dist/
+
+.env
+.env.*
+!.env.example
+
+coverage/
+*.log
+```
+
+Entre las principales ventajas encontramos:
+
+- Reducción del contexto de construcción.
+- Construcciones más rápidas.
+- Exclusión de dependencias locales.
+- Prevención de la incorporación accidental de credenciales.
+- Imágenes más limpias.
+
+El archivo `.dockerignore` tiene una responsabilidad diferente a `.gitignore`.
+
+Mientras que `.gitignore` controla qué archivos se incorporan al repositorio Git, `.dockerignore` controla qué archivos se envían al contexto de construcción de Docker.
+
+---
+
+### ¿Qué es Docker Compose?
+
+Docker Compose permite definir y gestionar aplicaciones formadas por múltiples contenedores.
+
+En lugar de ejecutar manualmente cada contenedor mediante diferentes comandos, podemos centralizar toda la infraestructura en un archivo YAML.
+
+Docker Compose permite definir:
+
+- Servicios.
+- Imágenes.
+- Contextos de construcción.
+- Variables de entorno.
+- Redes.
+- Volúmenes.
+- Dependencias entre servicios.
+- Políticas de reinicio.
+- Comprobaciones de estado.
+
+Esto facilita considerablemente la gestión de aplicaciones Full-Stack.
+
+---
+
+### Crear el archivo compose.yaml
+
+En la raíz del proyecto creamos el archivo `compose.yaml`:
+
+```yaml
+services:
+
+  db:
+    image: postgres:17-alpine
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - database_network
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+
+  backend:
+    build:
+      context: ./backend
+
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_DEBUG: ${DJANGO_DEBUG}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - application_network
+      - database_network
+
+    restart: unless-stopped
+
+
+  frontend:
+    build:
+      context: ./frontend
+
+    ports:
+      - "8080:80"
+
+    depends_on:
+      - backend
+
+    networks:
+      - application_network
+
+    restart: unless-stopped
+
+
+volumes:
+  postgres_data:
+
+
+networks:
+  application_network:
+    driver: bridge
+
+  database_network:
+    driver: bridge
+    internal: true
+```
+
+Mediante este archivo hemos definido tres servicios:
+
+- `db`: ejecuta PostgreSQL.
+- `backend`: ejecuta Django mediante Gunicorn.
+- `frontend`: ejecuta Nginx y sirve la aplicación React.
+
+También hemos definido dos redes y un volumen persistente para la base de datos.
+
+Únicamente el servicio frontend publica un puerto hacia el equipo anfitrión.
+
+---
+
+### Comunicación entre contenedores mediante redes
+
+Docker Compose permite que los servicios se comuniquen utilizando sus nombres como identificadores de red.
+
+En nuestra configuración hemos creado dos redes:
+
+```text
+application_network
+
+    frontend <──────> backend
+```
+
+```text
+database_network
+
+    backend <──────> db
+```
+
+El backend pertenece a ambas redes, mientras que el frontend y PostgreSQL pertenecen únicamente a sus respectivas redes.
+
+Esta separación permite que:
+
+- Nginx se comunique con Django.
+- Django se comunique con PostgreSQL.
+- El frontend no tenga acceso directo a la red de la base de datos.
+- PostgreSQL no necesite publicar su puerto en el anfitrión.
+
+Además, la red `database_network` se configura como interna para restringir su conectividad externa.
+
+La segmentación de redes ayuda a reducir la exposición innecesaria de los servicios.
+
+---
+
+### Persistencia de datos mediante volúmenes
+
+Los contenedores tienen un ciclo de vida independiente y pueden eliminarse o recrearse.
+
+Por este motivo, no debemos depender exclusivamente de su sistema de archivos para almacenar información persistente.
+
+En nuestro ejemplo utilizamos un volumen Docker:
+
+```yaml
+volumes:
+  postgres_data:
+```
+
+Posteriormente lo asociamos al directorio de datos de PostgreSQL:
+
+```yaml
+volumes:
+  - postgres_data:/var/lib/postgresql/data
+```
+
+Esto permite conservar la información de la base de datos aunque el contenedor sea eliminado y creado nuevamente.
+
+```text
+Contenedor PostgreSQL
+          │
+          ▼
+    postgres_data
+          │
+          ▼
+ Almacenamiento persistente
+```
+
+Podemos consultar los volúmenes existentes mediante:
+
+```bash
+docker volume ls
+```
+
+Es importante recordar que un volumen persistente no sustituye a una estrategia de copias de seguridad.
+
+---
+
+### Comprobaciones de estado mediante Healthcheck
+
+Cuando una aplicación depende de otros servicios, no basta con comprobar que sus contenedores han comenzado a ejecutarse.
+
+Por ejemplo, PostgreSQL puede necesitar varios segundos antes de estar preparado para aceptar conexiones.
+
+Docker permite definir comprobaciones de estado mediante `healthcheck`.
+
+```yaml
+healthcheck:
+  test:
+    [
+      "CMD-SHELL",
+      "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"
+    ]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+```
+
+La herramienta `pg_isready` comprueba si PostgreSQL está aceptando conexiones.
+
+Posteriormente configuramos el backend para esperar a que la base de datos alcance un estado saludable:
+
+```yaml
+depends_on:
+  db:
+    condition: service_healthy
+```
+
+Esto ayuda a evitar errores durante el arranque inicial de la aplicación.
+
+Sin embargo, un healthcheck no garantiza que todas las funcionalidades de un servicio estén disponibles ni sustituye a la gestión de errores de conexión dentro de la propia aplicación.
+
+---
+
+### Construir las imágenes
+
+Una vez configurados todos los archivos, podemos construir las imágenes mediante:
+
+```bash
+docker compose build
+```
+
+Docker procesará los Dockerfiles definidos para el backend y el frontend.
+
+Durante este proceso:
+
+1. Descargará las imágenes base necesarias.
+2. Instalará las dependencias.
+3. Copiará los archivos del proyecto.
+4. Construirá el frontend.
+5. Generará las imágenes finales.
+
+Podemos consultar las imágenes disponibles mediante:
+
+```bash
+docker image ls
+```
+
+Docker utiliza una caché de construcción que permite reutilizar capas cuando sus instrucciones y archivos no han cambiado.
+
+Por este motivo, copiamos primero los archivos de dependencias y posteriormente el código fuente.
+
+Así evitamos reinstalar todas las dependencias cuando únicamente modificamos el código de la aplicación.
+
+---
+
+### Inicializar la base de datos
+
+Antes de iniciar la aplicación por primera vez debemos aplicar las migraciones de Django.
+
+Primero iniciamos PostgreSQL:
+
+```bash
+docker compose up -d db
+```
+
+Comprobamos su estado:
+
+```bash
+docker compose ps
+```
+
+Cuando la base de datos esté preparada, ejecutamos:
+
+```bash
+docker compose run --rm backend python manage.py migrate
+```
+
+También podemos crear un usuario administrador:
+
+```bash
+docker compose run --rm backend python manage.py createsuperuser
+```
+
+La opción `--rm` elimina el contenedor temporal una vez finalizada la ejecución del comando.
+
+Los cambios realizados sobre PostgreSQL permanecerán almacenados en el volumen persistente.
+
+En un entorno de producción, las migraciones deben formar parte de un proceso de despliegue controlado.
+
+---
+
+### Ejecutar la aplicación
+
+Para iniciar todos los servicios utilizamos:
+
+```bash
+docker compose up -d
+```
+
+La opción `-d` permite ejecutar los contenedores en segundo plano.
+
+También podemos construir e iniciar los servicios mediante un único comando:
+
+```bash
+docker compose up -d --build
+```
+
+Para consultar su estado:
+
+```bash
+docker compose ps
+```
+
+La aplicación frontend estará disponible en:
+
+```text
+http://localhost:8080
+```
+
+Las rutas implementadas por la API estarán disponibles bajo:
+
+```text
+http://localhost:8080/api/
+```
+
+No necesitamos ejecutar manualmente Django, React ni PostgreSQL desde diferentes terminales.
+
+Docker Compose se encarga de gestionar los servicios definidos.
+
+---
+
+### Consultar los registros de ejecución
+
+Docker permite consultar los registros generados por los contenedores.
+
+Para visualizar los registros de todos los servicios:
+
+```bash
+docker compose logs
+```
+
+Para consultar únicamente los registros del backend:
+
+```bash
+docker compose logs backend
+```
+
+Para seguir los registros en tiempo real:
+
+```bash
+docker compose logs -f backend
+```
+
+Esta funcionalidad resulta especialmente útil para:
+
+- Diagnosticar errores.
+- Identificar problemas de conexión.
+- Analizar fallos durante el arranque.
+- Comprobar el comportamiento de los servicios.
+- Detectar errores durante el despliegue.
+
+---
+
+### Ejecutar comandos dentro de los contenedores
+
+Docker Compose permite ejecutar comandos dentro de servicios que ya están funcionando.
+
+Por ejemplo, podemos acceder a una terminal del backend:
+
+```bash
+docker compose exec backend sh
+```
+
+Ejecutar las comprobaciones de Django:
+
+```bash
+docker compose exec backend python manage.py check
+```
+
+Realizar comprobaciones orientadas a producción:
+
+```bash
+docker compose exec backend python manage.py check --deploy
+```
+
+Ejecutar las pruebas automatizadas:
+
+```bash
+docker compose exec backend python manage.py test
+```
+
+Para ejecutar los tests, el entorno debe incluir las dependencias necesarias y disponer de una base de datos de pruebas con los permisos adecuados.
+
+También podemos acceder a PostgreSQL:
+
+```bash
+docker compose exec db psql -U project_user -d project_db
+```
+
+De esta manera podemos administrar los servicios sin necesidad de instalar sus herramientas directamente en el equipo anfitrión.
+
+---
+
+### Comandos habituales de Docker Compose
+
+| Comando | Descripción |
+| --- | --- |
+| `docker compose build` | Construye las imágenes |
+| `docker compose up` | Inicia los servicios |
+| `docker compose up -d` | Inicia los servicios en segundo plano |
+| `docker compose up -d --build` | Reconstruye e inicia los servicios |
+| `docker compose ps` | Consulta el estado de los servicios |
+| `docker compose logs` | Consulta los registros |
+| `docker compose logs -f` | Sigue los registros en tiempo real |
+| `docker compose exec` | Ejecuta comandos en un contenedor activo |
+| `docker compose run` | Ejecuta un contenedor temporal |
+| `docker compose stop` | Detiene los servicios |
+| `docker compose start` | Inicia los servicios detenidos |
+| `docker compose restart` | Reinicia los servicios |
+| `docker compose down` | Elimina los contenedores y las redes gestionadas |
+| `docker compose config` | Valida y muestra la configuración resultante |
+
+Debemos prestar especial atención al siguiente comando:
+
+```bash
+docker compose down -v
+```
+
+La opción `-v` elimina también los volúmenes asociados gestionados por Compose.
+
+En nuestro ejemplo, esto podría provocar la pérdida de todos los datos almacenados en PostgreSQL.
+
+No debemos utilizar este comando sobre entornos con información que necesitemos conservar.
+
+---
+
+### Copias de seguridad de PostgreSQL
+
+Una aplicación preparada para producción debe disponer de mecanismos de recuperación de datos.
+
+Podemos generar una copia lógica de PostgreSQL utilizando `pg_dump`:
+
+```bash
+docker compose exec -T db \
+  pg_dump -U project_user -d project_db \
+  > backup.sql
+```
+
+Este comando genera un archivo SQL en el equipo anfitrión.
+
+Para restaurar la copia sobre una base de datos vacía previamente preparada podemos utilizar:
+
+```bash
+docker compose exec -T db \
+  psql -v ON_ERROR_STOP=1 \
+  -U project_user -d project_db \
+  < backup.sql
+```
+
+Las copias de seguridad deben almacenarse de forma segura, preferiblemente fuera del servidor principal.
+
+También debemos comprobar periódicamente que pueden restaurarse correctamente.
+
+Una copia de seguridad que nunca ha sido validada no garantiza la recuperación de la información.
+
+---
+
+### Diferencias entre desarrollo y producción
+
+No todos los entornos necesitan utilizar la misma configuración.
+
+Durante el desarrollo buscamos facilitar las modificaciones, la depuración y la ejecución de pruebas.
+
+En producción buscamos estabilidad, seguridad y rendimiento.
+
+| Característica | Desarrollo | Producción |
+| --- | --- | --- |
+| Django DEBUG | Activado | Desactivado |
+| Servidor Django | runserver | Gunicorn |
+| Frontend | Servidor Vite | Archivos estáticos |
+| Hot Module Replacement | Activado | No necesario |
+| Código fuente | Puede montarse como volumen | Integrado en la imagen |
+| HTTPS | Opcional en local | Necesario |
+| Credenciales | Exclusivas de desarrollo | Protegidas y específicas |
+| Registros | Orientados a depuración | Orientados a operación |
+| Dependencias | Desarrollo y ejecución | Principalmente ejecución |
+
+Docker Compose permite utilizar diferentes archivos de configuración para adaptar el comportamiento de los servicios.
+
+Por ejemplo:
+
+```text
+compose.yaml
+compose.dev.yaml
+compose.prod.yaml
+```
+
+Podemos combinar diferentes archivos mediante:
+
+```bash
+docker compose \
+  -f compose.yaml \
+  -f compose.dev.yaml \
+  up -d
+```
+
+Cada archivo adicional permite ampliar o modificar la configuración base.
+
+De esta manera podemos mantener una infraestructura común y adaptar únicamente los elementos necesarios para cada entorno.
+
+---
+
+### Preparar Django para producción
+
+Django incluye diferentes mecanismos de seguridad que deben configurarse correctamente antes de desplegar una aplicación.
+
+Entre las principales recomendaciones encontramos:
+
+- Desactivar `DEBUG`.
+- Proteger `SECRET_KEY`.
+- Configurar `ALLOWED_HOSTS`.
+- Configurar la protección CSRF.
+- Utilizar cookies seguras.
+- Configurar HTTPS.
+- Revisar los permisos de acceso.
+- Validar las dependencias.
+- Ejecutar las comprobaciones de despliegue.
+
+Django proporciona el siguiente comando:
+
+```bash
+python manage.py check --deploy
+```
+
+Este comando permite identificar configuraciones que podrían resultar inseguras en producción.
+
+También debemos gestionar correctamente los archivos estáticos de Django, especialmente si utilizamos su panel de administración.
+
+Para ello podemos utilizar:
+
+```bash
+python manage.py collectstatic --noinput
+```
+
+Los archivos generados deben servirse mediante una solución apropiada, como Nginx o WhiteNoise.
+
+La configuración anterior está centrada en una API Django y un frontend React. Si necesitamos servir el panel de administración o archivos multimedia, debemos ampliar la configuración de almacenamiento y enrutamiento.
+
+---
+
+### Configurar HTTPS en producción
+
+La configuración presentada utiliza HTTP para facilitar las pruebas locales.
+
+En producción debemos incorporar HTTPS mediante certificados TLS válidos.
+
+Una arquitectura habitual consiste en utilizar un proxy inverso público que gestione las conexiones HTTPS.
+
+```text
+Internet
+    │
+    ▼
+HTTPS - Puerto 443
+    │
+    ▼
+Proxy inverso público
+    │
+    ▼
+Nginx de la aplicación
+    │
+    ▼
+Django
+    │
+    ▼
+PostgreSQL
+```
+
+Podemos utilizar herramientas como:
+
+- Nginx.
+- Caddy.
+- Traefik.
+- Let's Encrypt.
+
+Cuando Django se encuentra detrás de un proxy inverso, también debemos configurar correctamente las cabeceras relacionadas con HTTPS.
+
+Por ejemplo:
+
+```python
+SECURE_PROXY_SSL_HEADER = (
+    "HTTP_X_FORWARDED_PROTO",
+    "https",
+)
+```
+
+Esta configuración únicamente debe utilizarse cuando controlamos el proxy y podemos garantizar que elimina o sobrescribe las cabeceras proporcionadas por clientes externos.
+
+También debemos asegurarnos de que los proxies intermedios preservan correctamente el protocolo original.
+
+Una configuración incorrecta podría provocar problemas de seguridad o bucles de redirección.
+
+---
+
+### Seguridad y buenas prácticas con Docker
+
+Contenerizar una aplicación no significa que automáticamente sea segura.
+
+Docker facilita el aislamiento y la gestión de servicios, pero debemos aplicar buenas prácticas tanto en la infraestructura como en el código de la aplicación.
+
+Entre las principales recomendaciones encontramos:
+
+- Utilizar imágenes base oficiales y mantenidas.
+- Fijar versiones de imágenes y dependencias.
+- Actualizar periódicamente las imágenes.
+- Evitar ejecutar aplicaciones como root.
+- No utilizar contenedores privilegiados sin necesidad.
+- No incorporar credenciales a las imágenes.
+- Limitar los puertos publicados.
+- Segmentar las redes.
+- Proteger los archivos de configuración.
+- Utilizar HTTPS en producción.
+- Realizar copias de seguridad.
+- Analizar vulnerabilidades.
+- Monitorizar los servicios.
+- Ejecutar pruebas automatizadas antes del despliegue.
+
+También es recomendable utilizar herramientas de análisis de imágenes, como Docker Scout o Trivy.
+
+Por ejemplo:
+
+```bash
+docker scout cves nombre-de-la-imagen
+```
+
+Estas herramientas permiten identificar vulnerabilidades conocidas en los componentes incluidos en las imágenes.
+
+La seguridad debe considerarse un proceso continuo y no una tarea que finaliza cuando la aplicación comienza a funcionar.
+
+---
+
+### Integración con Git y CI/CD
+
+Los archivos relacionados con Docker deben formar parte del repositorio del proyecto.
+
+Entre ellos encontramos:
+
+```text
+Dockerfile
+compose.yaml
+.dockerignore
+.env.example
+nginx.conf
+```
+
+Esto permite mantener versionada la configuración de infraestructura junto al código fuente.
+
+Sin embargo, debemos excluir los archivos que contienen información sensible.
+
+Por ejemplo, mediante `.gitignore`:
+
+```gitignore
+.env
+.env.*
+!.env.example
+
+.venv/
+node_modules/
+dist/
+
+__pycache__/
+*.pyc
+
+.coverage
+.coverage.*
+htmlcov/
+
+backup.sql
+```
+
+La contenerización también facilita la integración con procesos de integración y despliegue continuos.
+
+Un flujo CI/CD podría seguir la siguiente estructura:
+
+```text
+Modificación del código
+          │
+          ▼
+      Commit Git
+          │
+          ▼
+    Tests automatizados
+          │
+          ▼
+   Análisis de cobertura
+          │
+          ▼
+ Construcción de imágenes
+          │
+          ▼
+ Análisis de vulnerabilidades
+          │
+          ▼
+  Registro de imágenes
+          │
+          ▼
+ Despliegue controlado
+          │
+          ▼
+ Validación de servicios
+```
+
+De esta manera podemos automatizar diferentes comprobaciones antes de incorporar una nueva versión de la aplicación a producción.
+
+---
+
+### Aplicación práctica en JDPROTEAM
+
+Durante el desarrollo de **JDPROTEAM**, mi plataforma de gestión de proyectos desarrollada con Django, he incorporado la contenerización como parte de la preparación de la aplicación para su despliegue en producción.
+
+JDPROTEAM permite gestionar diferentes elementos relacionados con la organización y el trabajo en equipo:
+
+- Usuarios.
+- Roles.
+- Proyectos.
+- Asignaciones.
+- Tareas.
+- Chats.
+- Mensajes.
+- Paneles de seguimiento.
+
+A diferencia de la arquitectura Django y React presentada anteriormente, JDPROTEAM utiliza una arquitectura basada en Django y sus propias plantillas HTML.
+
+Por tanto, no necesita un contenedor independiente dedicado a construir una aplicación React.
+
+Esta diferencia demuestra que la arquitectura de contenerización debe adaptarse a las necesidades reales de cada proyecto.
+
+---
+
+### Preparación de JDPROTEAM para producción
+
+Durante la fase final de desarrollo se incorporaron diferentes archivos relacionados con la configuración y el despliegue:
+
+```text
+jdproteam/
+│
+├─ assignments/
+├─ base/
+├─ core/
+├─ messaging/
+├─ projects/
+├─ roles/
+├─ tasks/
+├─ users/
+│
+├─ .dockerignore
+├─ .env.example
+├─ .gitignore
+├─ Dockerfile
+├─ compose.yaml
+├─ nginx.conf
+├─ DEPLOYMENT.md
+├─ manage.py
+└─ requirements.txt
+```
+
+Cada archivo cumple una responsabilidad específica:
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| Dockerfile | Construcción de la imagen de la aplicación |
+| compose.yaml | Definición y gestión de los servicios |
+| nginx.conf | Configuración del servidor web |
+| .dockerignore | Exclusión de archivos del contexto de construcción |
+| .env.example | Documentación de las variables de entorno |
+| .gitignore | Exclusión de archivos del repositorio |
+| requirements.txt | Dependencias Python |
+| DEPLOYMENT.md | Documentación del procedimiento de despliegue |
+
+La incorporación de estos elementos permite documentar y reproducir la configuración necesaria para ejecutar la aplicación.
+
+Además, se implementó un comando de gestión de Django denominado `seed_showcase`, orientado a preparar datos de demostración del proyecto.
+
+Este tipo de herramientas facilita la presentación de una aplicación profesional sin depender exclusivamente de la introducción manual de información.
+
+---
+
+### Calidad de software antes del despliegue
+
+La contenerización de JDPROTEAM se realizó después de completar diferentes fases relacionadas con la calidad del software.
+
+Entre ellas encontramos:
+
+- Revisión de la arquitectura.
+- Validación de las reglas de negocio.
+- Seguridad y autorización.
+- Integridad y consistencia de datos.
+- Control de acceso.
+- Centralización de permisos.
+- Pruebas automatizadas.
+- Análisis de cobertura.
+- Comprobaciones de configuración.
+- Preparación del despliegue.
+
+Docker no sustituye a ninguna de estas fases.
+
+Una aplicación contenerizada puede seguir teniendo errores funcionales, problemas de seguridad o deficiencias arquitectónicas.
+
+Por este motivo, considero importante que la preparación del despliegue forme parte de un proceso de desarrollo más amplio.
+
+El objetivo no es únicamente conseguir que una aplicación se ejecute dentro de un contenedor, sino preparar una solución que pueda mantenerse, validarse y desplegarse de manera controlada.
+
+---
+
+### Errores habituales al trabajar con Docker
+
+Durante el desarrollo de aplicaciones contenerizadas podemos encontrarnos con diferentes problemas.
+
+**Utilizar localhost para conectar servicios**
+
+Dentro de un contenedor, `localhost` hace referencia al propio contenedor.
+
+Para conectar con otro servicio de Docker Compose debemos utilizar su nombre dentro de la red correspondiente.
+
+**Confundir EXPOSE con la publicación de puertos**
+
+La instrucción:
+
+```dockerfile
+EXPOSE 8000
+```
+
+Documenta el puerto utilizado por el contenedor, pero no lo publica automáticamente en el anfitrión.
+
+Para publicar un puerto podemos utilizar:
+
+```yaml
+ports:
+  - "8080:80"
+```
+
+**No utilizar volúmenes persistentes**
+
+Eliminar un contenedor puede provocar la pérdida de los datos almacenados únicamente en su capa de escritura.
+
+Los datos importantes deben almacenarse mediante volúmenes u otros sistemas de almacenamiento persistente.
+
+**Incorporar credenciales a las imágenes**
+
+Las credenciales no deben incluirse directamente en los Dockerfiles ni en archivos copiados durante la construcción.
+
+**Utilizar servidores de desarrollo en producción**
+
+Herramientas como `runserver` de Django o el servidor de desarrollo de Vite no están diseñadas para servir aplicaciones en producción.
+
+**No controlar las versiones**
+
+Utilizar versiones variables de imágenes y dependencias puede generar diferencias entre construcciones realizadas en distintos momentos.
+
+**Confundir un contenedor iniciado con un servicio preparado**
+
+Un contenedor puede estar ejecutándose mientras su aplicación todavía está inicializándose.
+
+Las comprobaciones de estado ayudan a gestionar estas situaciones.
+
+---
+
+### Ventajas de esta arquitectura
+
+La combinación de Docker, Docker Compose y Nginx permite construir una infraestructura modular y adaptable.
+
+Entre sus principales ventajas encontramos:
+
+- Separación de responsabilidades.
+- Entornos reproducibles.
+- Gestión centralizada de servicios.
+- Aislamiento de dependencias.
+- Persistencia de información.
+- Reducción de la exposición de servicios internos.
+- Facilidad de mantenimiento.
+- Configuración bajo control de versiones.
+- Integración con pruebas automatizadas.
+- Preparación para procesos CI/CD.
+- Simplificación de los despliegues.
+
+Además, podemos ampliar esta arquitectura incorporando nuevos servicios cuando las necesidades del proyecto lo requieran.
+
+Por ejemplo:
+
+- Redis para almacenamiento en caché.
+- Celery para tareas en segundo plano.
+- Sistemas de monitorización.
+- Servicios de almacenamiento de archivos.
+- Herramientas de observabilidad.
+- Sistemas de gestión de registros.
+
+La infraestructura debe evolucionar en función de las necesidades reales de la aplicación, evitando incorporar complejidad innecesaria.
+
+---
+
+### Documentación oficial
+
+Para profundizar en las tecnologías utilizadas podemos consultar sus respectivas documentaciones oficiales:
+
+- [Docker](https://docs.docker.com/)
+- [Docker Compose](https://docs.docker.com/compose/)
+- [Django](https://docs.djangoproject.com/)
+- [Django REST Framework](https://www.django-rest-framework.org/)
+- [React](https://react.dev/)
+- [Vite](https://vite.dev/)
+- [PostgreSQL](https://www.postgresql.org/docs/)
+- [Gunicorn](https://docs.gunicorn.org/)
+- [Nginx](https://nginx.org/en/docs/)
+
+---
+
+### Conclusión
+
+Docker se ha convertido en una herramienta fundamental dentro del desarrollo moderno de software.
+
+Su capacidad para empaquetar aplicaciones, aislar dependencias y definir entornos reproducibles facilita la transición entre desarrollo, pruebas y producción.
+
+Mediante Docker Compose podemos gestionar aplicaciones Full-Stack compuestas por diferentes servicios, mientras que Nginx permite centralizar el acceso a la aplicación y actuar como proxy inverso.
+
+La experiencia adquirida durante la preparación de JDPROTEAM para producción me ha permitido aplicar estos conceptos dentro de un proyecto real, combinando desarrollo backend, seguridad, pruebas automatizadas, documentación y configuración de infraestructura.
+
+Sin embargo, contenerizar una aplicación no consiste únicamente en crear un Dockerfile y ejecutar un contenedor.
+
+Implica comprender las dependencias, las comunicaciones entre servicios, la persistencia de datos, la seguridad y el ciclo de vida completo de la aplicación.
+
+Combinar **Docker, buenas prácticas de desarrollo, testing automatizado, seguridad y principios DevOps** permite construir aplicaciones más robustas, mantenibles y preparadas para su despliegue.
+
+La elección de una arquitectura adecuada no depende de la cantidad de tecnologías utilizadas, sino de su capacidad para resolver las necesidades reales del proyecto.

@@ -1,0 +1,957 @@
+---
+title: "Cómo crear un portfolio profesional con Astro, Vite y un blog con MDX"
+description: "Guía práctica para desarrollar un portfolio profesional con Astro y Vite, integrar un blog mediante archivos MDX y generar contenido estático optimizado para SEO y rendimiento."
+date: 2026-12-04
+tags: ["astro", "vite", "mdx", "typescript", "tailwindcss", "frontend", "seo"]
+---
+
+## Cómo crear un portfolio profesional con Astro, Vite y un blog con MDX
+
+Como desarrolladores, disponer de un portfolio profesional nos permite mostrar nuestros proyectos, compartir conocimientos técnicos y construir nuestra identidad profesional en Internet.
+
+Sin embargo, desarrollar una web personal no implica necesariamente utilizar un backend, una base de datos o un sistema de gestión de contenidos tradicional.
+
+En este artículo veremos cómo desarrollar un **portfolio profesional con Astro y Vite**, incorporando un blog técnico mediante archivos Markdown y MDX.
+
+Para ello, tomaré como referencia mi propio portfolio profesional, **juandidevs.com**, desarrollado con tecnologías modernas y orientado al rendimiento, la mantenibilidad y el posicionamiento SEO.
+
+---
+
+### ¿Qué es Astro?
+
+Astro es un framework de desarrollo web especialmente orientado a la creación de sitios centrados en contenido.
+
+A diferencia de otras soluciones que ejecutan gran parte de la aplicación en el navegador, Astro permite generar páginas HTML estáticas durante el proceso de construcción.
+
+Entre sus principales ventajas encontramos:
+
+- Generación de sitios estáticos.
+- Envío mínimo de JavaScript al navegador por defecto.
+- Optimización del rendimiento.
+- Integración con diferentes frameworks frontend.
+- Compatibilidad con Markdown y MDX.
+- Arquitectura basada en componentes.
+- Facilidad para implementar estrategias SEO.
+
+Estas características hacen que Astro sea una alternativa especialmente interesante para desarrollar:
+
+- Portfolios profesionales.
+- Blogs técnicos.
+- Documentación de software.
+- Páginas corporativas.
+- Landing pages.
+- Sitios web centrados en contenido.
+
+---
+
+### ¿Qué papel desempeña Vite?
+
+Astro utiliza internamente **Vite** como herramienta de desarrollo y construcción.
+
+Vite proporciona un entorno de desarrollo rápido y optimizado, facilitando la experiencia del desarrollador durante la implementación de aplicaciones web modernas.
+
+Entre sus principales características encontramos:
+
+- Servidor de desarrollo rápido.
+- Hot Module Replacement (HMR).
+- Compatibilidad con TypeScript.
+- Gestión de módulos y dependencias.
+- Optimización de recursos.
+- Generación de archivos preparados para producción.
+
+Gracias a esta integración, podemos utilizar las ventajas de Vite sin necesidad de configurar manualmente una infraestructura de construcción independiente.
+
+Astro se encarga de la estructura, el contenido y la generación de páginas, mientras que Vite proporciona las herramientas necesarias para el desarrollo y la construcción del proyecto.
+
+---
+
+### Tecnologías utilizadas
+
+Para desarrollar mi portfolio profesional he utilizado un conjunto de tecnologías orientadas a la simplicidad, el rendimiento y la mantenibilidad:
+
+| Tecnología | Responsabilidad |
+| --- | --- |
+| Astro | Framework y generación de páginas |
+| Vite | Entorno de desarrollo y construcción |
+| TypeScript | Tipado estático y mantenibilidad |
+| TailwindCSS | Diseño y estilos |
+| Markdown | Creación de contenido técnico |
+| MDX | Contenido enriquecido con componentes |
+| HTML | Estructura semántica |
+| CSS | Presentación visual |
+| Git | Control de versiones |
+
+La combinación de estas tecnologías permite desarrollar una web profesional sin incorporar servicios adicionales que no resultan necesarios para este tipo de proyecto.
+
+---
+
+### Crear un proyecto con Astro
+
+Para comenzar podemos utilizar el asistente oficial de Astro:
+
+```bash
+npm create astro@latest
+```
+
+Durante el proceso de instalación podremos seleccionar las características iniciales del proyecto.
+
+Una vez creado, accedemos al directorio correspondiente:
+
+```bash
+cd portfolio
+```
+
+Instalamos las dependencias si todavía no están disponibles:
+
+```bash
+npm install
+```
+
+Y ejecutamos el servidor de desarrollo:
+
+```bash
+npm run dev
+```
+
+La aplicación estará disponible en:
+
+```text
+http://localhost:4321
+```
+
+---
+
+### Estructura del portfolio
+
+Una posible estructura para organizar un portfolio profesional con Astro es la siguiente:
+
+```text
+portfolio/
+│
+├─ public/
+│
+├─ src/
+│   ├─ assets/
+│   ├─ components/
+│   ├─ content/
+│   │   └─ blog/
+│   │       ├─ docker-fullstack.mdx
+│   │       ├─ django-testing-coverage.mdx
+│   │       └─ portfolio-astro-vite-mdx.mdx
+│   │
+│   ├─ data/
+│   │   └─ projects.ts
+│   │
+│   ├─ layouts/
+│   │   └─ MainLayout.astro
+│   │
+│   ├─ pages/
+│   │   ├─ index.astro
+│   │   ├─ projects/
+│   │   │   └─ index.astro
+│   │   └─ blog/
+│   │       ├─ index.astro
+│   │       └─ [...slug].astro
+│   │
+│   ├─ styles/
+│   └─ content.config.ts
+│
+├─ astro.config.mjs
+├─ tsconfig.json
+└─ package.json
+```
+
+Esta organización permite separar las diferentes responsabilidades del proyecto:
+
+- `components`: componentes reutilizables.
+- `layouts`: estructuras comunes de las páginas.
+- `pages`: páginas y rutas de navegación.
+- `content`: contenido de las publicaciones.
+- `data`: información estructurada de los proyectos.
+- `assets`: imágenes y recursos procesados por Astro.
+- `styles`: estilos globales.
+- `public`: recursos estáticos servidos directamente.
+
+De esta manera conseguimos una arquitectura modular que facilita el mantenimiento y la ampliación del portfolio.
+
+---
+
+### Crear componentes reutilizables
+
+Astro utiliza archivos con extensión `.astro` para definir componentes y páginas.
+
+Estos archivos permiten combinar lógica JavaScript o TypeScript con una estructura similar a HTML.
+
+Por ejemplo, podemos crear un componente para representar los proyectos del portfolio.
+
+```astro
+---
+interface Props {
+  title: string;
+  description: string;
+  url: string;
+}
+
+const { title, description, url } = Astro.props;
+---
+
+<article>
+  <h2>{title}</h2>
+
+  <p>{description}</p>
+
+  <a href={url}>
+    Ver proyecto
+  </a>
+</article>
+```
+
+Posteriormente podemos reutilizar este componente en diferentes páginas:
+
+```astro
+---
+import ProjectCard from "../components/ProjectCard.astro";
+---
+
+<ProjectCard
+  title="JDPROTEAM"
+  description="Plataforma de gestión de proyectos desarrollada con Django."
+  url="/projects/jdproteam/"
+/>
+```
+
+La reutilización de componentes permite reducir la duplicación de código y mantener una estructura visual consistente.
+
+---
+
+### Crear un layout común
+
+Los layouts permiten definir una estructura compartida entre diferentes páginas del sitio web.
+
+Por ejemplo, podemos crear un archivo `MainLayout.astro` que centralice los metadatos, la cabecera, el contenido principal y el pie de página.
+
+```astro
+---
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+
+    <title>{title}</title>
+
+    <meta
+      name="description"
+      content={description}
+    />
+  </head>
+
+  <body>
+    <header>
+      <nav>
+        <a href="/">Inicio</a>
+        <a href="/projects/">Proyectos</a>
+        <a href="/blog/">Blog</a>
+      </nav>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer>
+      <p>juandidevs.com</p>
+    </footer>
+  </body>
+</html>
+```
+
+El elemento `<slot />` permite insertar el contenido específico de cada página dentro de la estructura común.
+
+Esto facilita la centralización de elementos compartidos y evita repetir código HTML innecesariamente.
+
+---
+
+### ¿Por qué integrar un blog en un portfolio?
+
+Un portfolio profesional no tiene por qué limitarse a mostrar proyectos.
+
+Incorporar un blog técnico permite compartir conocimientos, documentar experiencias y explicar las decisiones tomadas durante el desarrollo de software.
+
+Entre sus principales ventajas encontramos:
+
+- Demostrar conocimientos técnicos.
+- Documentar proyectos reales.
+- Compartir buenas prácticas de desarrollo.
+- Mejorar el posicionamiento SEO.
+- Construir una identidad profesional.
+- Mostrar la evolución como desarrollador.
+- Generar contenido útil para otros profesionales.
+
+En mi caso, el blog permite complementar los proyectos del portfolio con artículos relacionados con desarrollo Full-Stack, arquitectura de software, testing, Docker y otras tecnologías.
+
+---
+
+### ¿Qué es Markdown?
+
+Markdown es un lenguaje de marcado ligero que permite escribir contenido utilizando una sintaxis sencilla y legible.
+
+Por ejemplo:
+
+```markdown
+## Desarrollo de software
+
+Este es un artículo sobre **desarrollo web**.
+
+### Tecnologías utilizadas
+
+- Python
+- Django
+- Astro
+- TypeScript
+```
+
+Astro transforma este contenido en HTML durante el proceso de construcción.
+
+Esto permite redactar artículos sin necesidad de escribir manualmente toda su estructura HTML.
+
+---
+
+### ¿Qué es MDX?
+
+MDX amplía las posibilidades de Markdown permitiendo incorporar expresiones JavaScript y componentes dentro del contenido.
+
+Mientras que Markdown está orientado principalmente a la escritura de documentos, MDX permite crear publicaciones más dinámicas y enriquecidas.
+
+Entre sus posibilidades encontramos:
+
+- Importar componentes.
+- Incorporar elementos interactivos.
+- Mostrar ejemplos técnicos.
+- Reutilizar elementos visuales.
+- Combinar contenido estático con componentes.
+- Crear documentación avanzada.
+
+La principal ventaja es que podemos mantener la simplicidad de Markdown sin renunciar a las capacidades de una arquitectura basada en componentes.
+
+---
+
+### Diferencias entre Markdown y MDX
+
+| Característica | Markdown | MDX |
+| --- | --- | --- |
+| Extensión | `.md` | `.mdx` |
+| Texto estructurado | Sí | Sí |
+| Tablas y listas | Sí | Sí |
+| Bloques de código | Sí | Sí |
+| Importación de componentes | No | Sí |
+| Expresiones JavaScript | No | Sí |
+| Componentes interactivos | No de forma nativa | Sí |
+| Compatibilidad con Astro | Nativa | Mediante integración |
+
+Ambos formatos pueden coexistir dentro del mismo blog.
+
+Podemos utilizar Markdown para publicaciones sencillas y MDX cuando necesitemos incorporar componentes o funcionalidades adicionales.
+
+---
+
+### Instalar MDX en Astro
+
+Astro dispone de una integración oficial para trabajar con archivos MDX.
+
+Podemos instalarla mediante el siguiente comando:
+
+```bash
+npx astro add mdx
+```
+
+Este comando instala las dependencias necesarias y configura la integración en el proyecto.
+
+El archivo `astro.config.mjs` incluirá una configuración similar a la siguiente:
+
+```javascript
+import { defineConfig } from "astro/config";
+import mdx from "@astrojs/mdx";
+
+export default defineConfig({
+  site: "https://juandidevs.com",
+  integrations: [
+    mdx(),
+  ],
+});
+```
+
+A partir de este momento, Astro podrá procesar tanto archivos Markdown como archivos MDX.
+
+---
+
+### Crear una colección de contenido
+
+Una de las funcionalidades más interesantes de Astro son las **Content Collections**.
+
+Las colecciones de contenido permiten organizar, consultar y validar documentos mediante una estructura común.
+
+Para implementar el blog creamos el archivo:
+
+```text
+src/content.config.ts
+```
+
+En este archivo definimos la colección y el esquema que deberán cumplir nuestras publicaciones.
+
+```typescript
+import { defineCollection, z } from "astro:content";
+import { glob } from "astro/loaders";
+
+const blog = defineCollection({
+  loader: glob({
+    pattern: "**/*.{md,mdx}",
+    base: "./src/content/blog",
+  }),
+
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    date: z.coerce.date(),
+    tags: z.array(z.string()),
+  }),
+});
+
+export const collections = {
+  blog,
+};
+```
+
+Mediante esta configuración establecemos que cada artículo debe contener:
+
+- Un título.
+- Una descripción.
+- Una fecha de publicación.
+- Una colección de etiquetas.
+
+Astro se encarga de cargar los documentos y validar sus metadatos.
+
+Si una publicación no cumple el esquema establecido, Astro podrá detectar el problema durante el desarrollo o la construcción del sitio.
+
+Esto aporta seguridad de tipos y consistencia al contenido del blog.
+
+---
+
+### Crear una publicación con MDX
+
+Una vez configurada la colección, podemos crear nuestro primer artículo dentro del directorio:
+
+```text
+src/content/blog/
+```
+
+Por ejemplo:
+
+```text
+src/content/blog/introduccion-astro.mdx
+```
+
+El contenido del archivo podría ser:
+
+```markdown
+---
+title: "Introducción a Astro"
+description: "Primeros pasos en el desarrollo de sitios web con Astro."
+date: 2026-12-04
+tags: ["astro", "frontend", "javascript"]
+---
+
+## Introducción a Astro
+
+Astro es un framework orientado al desarrollo de
+sitios web centrados en contenido.
+
+### Principales ventajas
+
+- Rendimiento.
+- Generación estática.
+- Optimización SEO.
+- Arquitectura modular.
+```
+
+La sección delimitada por los caracteres `---` recibe el nombre de **Frontmatter**.
+
+El Frontmatter permite almacenar los metadatos de cada publicación de forma estructurada.
+
+Astro utiliza estos datos para generar títulos, descripciones, fechas, etiquetas y otros elementos necesarios para representar los artículos.
+
+El resto del archivo contiene el contenido de la publicación.
+
+---
+
+### Utilizar componentes dentro de MDX
+
+Una de las principales ventajas de MDX es la posibilidad de importar componentes directamente dentro de un artículo.
+
+Por ejemplo, podemos crear un componente llamado `TechnicalNote.astro`:
+
+```astro
+---
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<aside>
+  <strong>{title}</strong>
+
+  <slot />
+</aside>
+```
+
+Posteriormente podemos utilizarlo dentro de una publicación MDX:
+
+```mdx
+---
+title: "Buenas prácticas con Astro"
+description: "Recomendaciones para desarrollar sitios web."
+date: 2026-12-04
+tags: ["astro", "clean-code"]
+---
+
+import TechnicalNote from "../../components/TechnicalNote.astro";
+
+## Buenas prácticas con Astro
+
+Astro permite crear componentes reutilizables.
+
+<TechnicalNote title="Nota técnica">
+  Utiliza componentes cuando necesites reutilizar
+  estructuras visuales en diferentes publicaciones.
+</TechnicalNote>
+```
+
+Durante la construcción del proyecto, Astro procesa tanto el contenido Markdown como los componentes importados.
+
+Esto permite crear publicaciones enriquecidas manteniendo una estructura sencilla y reutilizable.
+
+---
+
+### Crear la página principal del blog
+
+Una vez definida la colección, necesitamos una página que muestre todas las publicaciones disponibles.
+
+Para ello creamos el archivo:
+
+```text
+src/pages/blog/index.astro
+```
+
+Astro proporciona la función `getCollection()` para recuperar los documentos de una colección.
+
+```astro
+---
+import { getCollection } from "astro:content";
+import MainLayout from "../../layouts/MainLayout.astro";
+
+const posts = (await getCollection("blog"))
+  .sort(
+    (a, b) =>
+      b.data.date.getTime() -
+      a.data.date.getTime()
+  );
+---
+
+<MainLayout
+  title="Blog técnico | juandidevs"
+  description="Artículos sobre desarrollo de software y tecnología."
+>
+  <h1>Blog técnico</h1>
+
+  {
+    posts.map((post) => (
+      <article>
+        <h2>
+          <a href={`/blog/${post.id}/`}>
+            {post.data.title}
+          </a>
+        </h2>
+
+        <p>{post.data.description}</p>
+
+        <time datetime={post.data.date.toISOString()}>
+          {post.data.date.toLocaleDateString("es-ES")}
+        </time>
+
+        <ul>
+          {post.data.tags.map((tag) => (
+            <li>{tag}</li>
+          ))}
+        </ul>
+      </article>
+    ))
+  }
+</MainLayout>
+```
+
+Mediante esta implementación conseguimos:
+
+- Recuperar automáticamente todas las publicaciones.
+- Ordenar los artículos por fecha.
+- Mostrar los títulos y descripciones.
+- Representar las etiquetas.
+- Generar los enlaces correspondientes.
+
+No necesitamos actualizar manualmente la página principal del blog cada vez que publicamos un nuevo artículo.
+
+Astro se encarga de obtener el contenido desde la colección.
+
+---
+
+### Crear rutas dinámicas para los artículos
+
+Astro utiliza un sistema de enrutamiento basado en archivos.
+
+Esto significa que la estructura del directorio `src/pages` determina las rutas disponibles en nuestro sitio web.
+
+Para generar una página individual por cada publicación creamos el archivo:
+
+```text
+src/pages/blog/[...slug].astro
+```
+
+Este archivo representa una ruta dinámica capaz de gestionar diferentes identificadores de artículos.
+
+```astro
+---
+import {
+  getCollection,
+  render,
+  type CollectionEntry,
+} from "astro:content";
+
+import MainLayout from "../../layouts/MainLayout.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+
+  return posts.map((post) => ({
+    params: {
+      slug: post.id,
+    },
+    props: {
+      post,
+    },
+  }));
+}
+
+interface Props {
+  post: CollectionEntry<"blog">;
+}
+
+const { post } = Astro.props;
+
+const { Content } = await render(post);
+---
+
+<MainLayout
+  title={post.data.title}
+  description={post.data.description}
+>
+  <article>
+    <header>
+      <h1>{post.data.title}</h1>
+
+      <time datetime={post.data.date.toISOString()}>
+        {post.data.date.toLocaleDateString("es-ES")}
+      </time>
+    </header>
+
+    <Content />
+  </article>
+</MainLayout>
+```
+
+La función `getStaticPaths()` indica a Astro qué páginas debe generar durante el proceso de construcción.
+
+Por otra parte, la función `render()` permite obtener el componente que representa el contenido procesado de la publicación.
+
+Finalmente, `<Content />` renderiza el artículo dentro del layout correspondiente.
+
+---
+
+### ¿Cómo funciona internamente el blog?
+
+El funcionamiento del blog se basa en la generación estática de contenido.
+
+El proceso puede representarse de la siguiente manera:
+
+```text
+Archivos Markdown y MDX
+          │
+          ▼
+Content Collections
+          │
+          ▼
+Validación de metadatos
+          │
+          ▼
+getCollection()
+          │
+          ▼
+getStaticPaths()
+          │
+          ▼
+Procesamiento del contenido
+          │
+          ▼
+Layouts y componentes Astro
+          │
+          ▼
+Generación de páginas HTML
+          │
+          ▼
+Directorio dist/
+          │
+          ▼
+Servidor web
+```
+
+Durante el proceso de construcción, Astro:
+
+1. Localiza los archivos Markdown y MDX.
+2. Valida sus metadatos mediante el esquema definido.
+3. Recupera las publicaciones de la colección.
+4. Genera las rutas correspondientes.
+5. Procesa el contenido de cada artículo.
+6. Integra los layouts y componentes.
+7. Genera los archivos HTML estáticos.
+8. Optimiza los recursos necesarios.
+
+Cuando un usuario visita el blog, el servidor puede entregar directamente la página HTML generada.
+
+No es necesario consultar una base de datos ni procesar dinámicamente cada publicación en el servidor.
+
+---
+
+### Publicar un nuevo artículo
+
+Una vez implementada la arquitectura del blog, publicar contenido resulta especialmente sencillo.
+
+Únicamente necesitamos crear un nuevo archivo `.md` o `.mdx` dentro del directorio:
+
+```text
+src/content/blog/
+```
+
+Por ejemplo:
+
+```text
+src/content/blog/docker-fullstack.mdx
+src/content/blog/django-testing-coverage.mdx
+src/content/blog/portfolio-astro-vite-mdx.mdx
+```
+
+Astro detectará automáticamente los archivos mediante la colección de contenido.
+
+Después de construir y desplegar nuevamente el proyecto, las publicaciones estarán disponibles en sus correspondientes rutas:
+
+```text
+/blog/docker-fullstack/
+/blog/django-testing-coverage/
+/blog/portfolio-astro-vite-mdx/
+```
+
+No necesitamos modificar las rutas, crear nuevas vistas manualmente ni introducir registros en una base de datos.
+
+El contenido se convierte en la fuente de información del propio blog.
+
+---
+
+### Gestionar el contenido mediante Git
+
+Al almacenar los artículos como archivos Markdown y MDX, podemos utilizar Git para gestionar tanto el código fuente como el contenido del portfolio.
+
+Por ejemplo:
+
+```bash
+git add src/content/blog/
+git commit -m "Add new technical blog article"
+```
+
+Este enfoque aporta varias ventajas:
+
+- Historial de modificaciones.
+- Control de versiones del contenido.
+- Posibilidad de recuperar publicaciones anteriores.
+- Integración con procesos de despliegue automatizado.
+- Independencia de plataformas externas.
+- Facilidad para realizar copias de seguridad.
+
+Cada publicación forma parte del repositorio y puede gestionarse utilizando las mismas herramientas que empleamos durante el desarrollo de software.
+
+---
+
+### Optimización SEO del portfolio
+
+El posicionamiento en buscadores es especialmente importante para una web profesional.
+
+Astro facilita la implementación de buenas prácticas SEO gracias a la generación de HTML estático.
+
+Entre las principales recomendaciones encontramos:
+
+- Utilizar títulos únicos para cada página.
+- Definir metadescripciones.
+- Utilizar HTML semántico.
+- Mantener una jerarquía correcta de encabezados.
+- Crear URLs descriptivas.
+- Optimizar imágenes y recursos.
+- Incorporar metadatos Open Graph.
+- Generar un sitemap.
+- Configurar URLs canónicas.
+- Garantizar un diseño responsive.
+
+Podemos instalar la integración oficial para generar el sitemap:
+
+```bash
+npx astro add sitemap
+```
+
+Astro utilizará la URL definida en `astro.config.mjs` para generar las referencias correspondientes a las páginas del sitio web.
+
+La combinación de contenido técnico, páginas estáticas y buenas prácticas SEO puede contribuir a mejorar la visibilidad del portfolio en los motores de búsqueda.
+
+---
+
+### Construir el proyecto para producción
+
+Una vez finalizado el desarrollo, podemos generar la versión preparada para producción mediante:
+
+```bash
+npm run build
+```
+
+Astro procesará las páginas, componentes, estilos, recursos y publicaciones del blog.
+
+El resultado se almacenará, por defecto, en el directorio:
+
+```text
+dist/
+```
+
+Una posible estructura generada sería:
+
+```text
+dist/
+│
+├─ index.html
+├─ projects/
+│   └─ index.html
+│
+├─ blog/
+│   ├─ index.html
+│   ├─ docker-fullstack/
+│   │   └─ index.html
+│   ├─ django-testing-coverage/
+│   │   └─ index.html
+│   └─ portfolio-astro-vite-mdx/
+│       └─ index.html
+│
+└─ _astro/
+```
+
+Podemos comprobar localmente el resultado de la construcción ejecutando:
+
+```bash
+npm run preview
+```
+
+De esta manera podemos validar el comportamiento del sitio antes de realizar su despliegue.
+
+---
+
+### Desplegar el portfolio
+
+Una de las ventajas de generar un sitio estático es que no necesitamos mantener un servidor Node.js ejecutándose permanentemente para servir las páginas.
+
+Los archivos generados pueden desplegarse mediante diferentes soluciones:
+
+- Nginx.
+- Apache.
+- GitHub Pages.
+- Cloudflare Pages.
+- Netlify.
+- Vercel.
+
+Por ejemplo, podemos utilizar Nginx para servir directamente el contenido del directorio generado.
+
+```nginx
+server {
+    listen 80;
+
+    server_name juandidevs.com www.juandidevs.com;
+
+    root /var/www/juandidevs/dist;
+
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+```
+
+Esta configuración representa un ejemplo básico de despliegue estático.
+
+En un entorno de producción también debemos configurar HTTPS mediante un certificado TLS y aplicar las medidas de seguridad correspondientes.
+
+---
+
+### Ventajas de esta arquitectura
+
+La combinación de Astro, Vite y MDX permite desarrollar una web profesional con una infraestructura relativamente sencilla.
+
+Entre sus principales ventajas encontramos:
+
+- Independencia de bases de datos.
+- Ausencia de un backend para gestionar publicaciones.
+- Menor complejidad de despliegue.
+- Reducción de la superficie de ataque.
+- Contenido gestionado mediante Git.
+- Generación automática de rutas.
+- Validación de metadatos.
+- Reutilización de componentes.
+- Buen rendimiento potencial.
+- Facilidad de mantenimiento.
+- Optimización SEO.
+
+Además, la arquitectura permite ampliar el portfolio progresivamente sin necesidad de modificar su estructura principal.
+
+Podemos incorporar nuevos proyectos, artículos, componentes o páginas utilizando las funcionalidades proporcionadas por Astro.
+
+---
+
+### Conclusión
+
+El desarrollo de mi portfolio profesional con Astro, Vite, TypeScript, TailwindCSS y MDX me ha permitido combinar tecnologías modernas con una arquitectura sencilla, modular y orientada al contenido.
+
+La integración de un blog mediante Content Collections y archivos MDX permite gestionar publicaciones sin necesidad de utilizar una base de datos, un backend o un CMS tradicional.
+
+Gracias a la generación estática, cada artículo se transforma en una página HTML durante el proceso de construcción, facilitando su despliegue y reduciendo la complejidad de la infraestructura.
+
+Este proyecto demuestra que no siempre es necesario utilizar arquitecturas complejas para desarrollar soluciones profesionales.
+
+Seleccionar las tecnologías adecuadas en función de las necesidades reales del proyecto es también una parte fundamental de la ingeniería de software.
+
+Mi portfolio está disponible en:
+
+[https://juandidevs.com](https://juandidevs.com)

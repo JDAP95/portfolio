@@ -1,5 +1,6 @@
 import imgP1 from "../assets/projects/catgallery-desktop.png";
 import imgP4 from "../assets/projects/catgalleryr.png";
+import imgP2 from "../assets/projects/pmr.png";
 
 export interface Project {
     slug: string;
@@ -30,7 +31,7 @@ export const projects: Project[] = [
         title: "Project Manager Platform",
         description: "Sistema de gestión de proyectos con roles, mensajería interna y dashboards.",
         longDescription: "Galería de gatos que consume datos de una API.",
-        image: imgP1,
+        image: imgP2,
         stack: ["Django", "Javascript", "Tailwind"],
         github: "#",
         demo: "#",
