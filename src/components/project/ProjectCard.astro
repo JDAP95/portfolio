@@ -10,31 +10,33 @@ interface Props {
 const { project, variant = "projects" } = Astro.props;
 ---
 
-<a href={`/projects/${project.slug}`} class="block bg-[#efeef3] p-4 rounded-lg transition duration-300 hover:scale-105 hover:shadow-lg">
+<a href={`/projects/${project.slug}`} class:list={["block bg-[#efeef3] p-4 rounded-lg transition duration-300 hover:scale-105 hover:shadow-lg", "transition duration-300 hover:scale-105 hover:shadow-lg", variant === "projects" ? "h-105" : "h-45"]}>
 
     {variant === "projects" && (
-        <Image
-            src={project.image}
-            alt={project.title}
-            class="w-full object-cover rounded-lg"
-        />
+        <div class="w-full h-55 shrink-0 overflow-hidden rounded-lg">
+            <Image
+                src={project.image}
+                alt={project.title}
+                class="w-full object-cover rounded-lg"
+            />
+        </div>
     )}
 
-    <h3 class="text-xl font-semibold mt-3">
+    <h3 class="text-xl font-semibold mt-3 line-clamp-2 shrink-0">
         {project.title}
     </h3>
 
-    <p class="text-gray-400">
+    <p class="text-gray-400 mt-2 line-clamp-3">
         {project.description}
     </p>
 
     {variant === "projects" && (
-        <div class="flex flex-wrap gap-2 mt-3">
-        {project.stack.map((s: string) => (
-            <span class="text-xs px-2 py-1 text-gray-200 bg-[#4d8282] rounded">
-                {s}
-            </span>
-        ))}
+        <div class="flex flex-wrap gap-2 mt-auto pt-3 max-h-16 overflow-hidden shrink-0">
+            {project.stack.map((s: string) => (
+                <span class="text-xs px-2 py-1 text-gray-200 bg-[#4d8282] rounded">
+                    {s}
+                </span>
+            ))}
         </div>
     )}
 

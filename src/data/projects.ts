@@ -1,6 +1,7 @@
 import imgP1 from "../assets/projects/catgallery-desktop.png";
 import imgP4 from "../assets/projects/catgalleryr.png";
 import imgP2 from "../assets/projects/pmr.png";
+import imgP3 from "../assets/projects/crm.png";
 
 export interface Project {
     slug: string;
@@ -42,7 +43,7 @@ export const projects: Project[] = [
         title: "CRM",
         description: "Sistema de gestión de clientes orientados a equipos comerciales con roles.",
         longDescription: "Sistema de gestión de clientes orientados a equipos comerciales con roles.",
-        image: imgP1,
+        image: imgP3,
         stack: ["Django", "Tailwind"],
         github: "https://github.com/JDAP95/project-crm-basic",
         demo: "https://crm.juandidevs.es/",
